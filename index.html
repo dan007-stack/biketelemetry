@@ -578,11 +578,16 @@
               customType: b.customType || '',
               weeklyKm: Number(b.weeklyKm) > 0 ? Number(b.weeklyKm) : getBikeTypeMeta(b.type || 'MTB').defaultWeeklyKm
             }));
-            return parsed;
+            return completaListas(parsed);
           }
         }
       } catch (e) {}
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function completaListas(d) {
+      ['rides', 'maintenances', 'competitions', 'expenses', 'maintFilterParts'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
+      return d;
     }
 
     function saveState() {
@@ -1669,7 +1674,10 @@
         try {
           const data = JSON.parse(ev.target.result);
           if (data && Array.isArray(data.bikes) && Array.isArray(data.parts)) {
-            state = data; saveState(); closeModal(); render(); showToast('Backup importado!');
+            const faltam = [['rides', 'pedaladas'], ['maintenances', 'manutenções'], ['competitions', 'provas'], ['expenses', 'gastos']].filter(([k]) => !Array.isArray(data[k])).map(x => x[1]);
+            const aviso = `Importar este backup?\n\nEle tem ${data.bikes.length} bike(s) e ${data.parts.length} peça(s).\nTODOS os dados atuais do app serão substituídos.` + (faltam.length ? `\n\nATENÇÃO: o arquivo não tem a lista de ${faltam.join(', ')}. Ela ficará vazia.` : '');
+            if (!confirm(aviso)) return showToast('Importação cancelada.');
+            state = completaListas({ ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...data }); saveState(); state = loadState(); applyTheme(); closeModal(); render(); showToast('Backup importado!');
           } else showToast('Arquivo inválido.');
         } catch (err) { showToast('Erro ao ler JSON.'); }
       };

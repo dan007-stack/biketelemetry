@@ -1183,7 +1183,8 @@
       b.lubeKm = Math.round((b.lubeKm + km) * 10) / 10;
       if (rain) b.lubeRain = true;
 
-      state.parts.filter(p => p.bikeId === bikeId).forEach(p => {
+      const dataPedalada = document.getElementById('rd-date').value;
+      state.parts.filter(p => p.bikeId === bikeId && dataPedalada >= (p.startDate || '')).forEach(p => {
         p.currentKm = Math.round((p.currentKm + km) * 10) / 10;
         p.currentMinutes = (p.currentMinutes || 0) + dur;
         p.currentElevationM = (p.currentElevationM || 0) + elev;
@@ -1278,9 +1279,10 @@
         </div>
         <form onsubmit="submitNewPart(event, '${esc(name)}', '${esc(category)}')">
           <div class="grid-2">
-            <div class="field"><label>KM inicial</label><input id="np-cur" class="input tabular" type="number" min="0" value="0" required /></div>
+            <div class="field"><label>KM antes da instalação</label><input id="np-cur" class="input tabular" type="number" min="0" value="0" required /></div>
             <div class="field"><label>Limite KM (0 desativa)</label><input id="np-lim" class="input tabular" type="number" min="0" value="${defLim}" required /></div>
           </div>
+          <div class="field"><label>Data de instalação</label><input id="np-date" class="input" type="date" value="${todayISO()}" max="${todayISO()}" required /></div>
           <button class="btn btn-primary btn-block" type="submit">Adicionar à ${esc(getActiveBike().name)}</button>
         </form>
       `);
@@ -1292,7 +1294,14 @@
         currentKm: Math.max(0, Number(document.getElementById('np-cur').value || 0)),
         currentMinutes: 0, currentElevationM: 0,
         limitKm: Math.max(0, Number(document.getElementById('np-lim').value || 0)),
-        startDate: todayISO(), notes: '', mutedAlert: false
+        startDate: document.getElementById('np-date').value, notes: '', mutedAlert: false
+      });
+      const nova = state.parts[state.parts.length - 1];
+      state.rides.filter(r => r.bikeId === nova.bikeId && r.date >= nova.startDate).forEach(r => {
+        nova.currentKm = Math.round((nova.currentKm + r.distanceKm) * 10) / 10;
+        nova.currentMinutes += r.durationMin || 0;
+        nova.currentElevationM += r.elevationM || 0;
+        r.partIds = [...(r.partIds || []), nova.id];
       });
       saveState(); closeModal(); render(); showToast(`${name} adicionada!`);
     }
@@ -1713,7 +1722,7 @@ renderManutencao=()=>ofi()+manut0();
 function ritmo(id){const d=state.rides.filter(r=>r.bikeId===id).map(r=>Date.parse(r.date));
  if(d.length>1&&Math.max(...d)-Math.min(...d)>=6048e5){const t=showToast;showToast=()=>{};recalcWeeklyKmFromRides(id);showToast=t}}
 const ride0=submitRide;
-submitRide=(e,bikeId,part)=>{const ids=state.parts.filter(p=>p.bikeId===bikeId).map(p=>p.id);ride0(e,bikeId,part);state.rides[0].partIds=ids;saveState();ritmo(bikeId);render()};
+submitRide=(e,bikeId,part)=>{const ids=state.parts.filter(p=>p.bikeId===bikeId).map(p=>p.id);ride0(e,bikeId,part);state.rides[0].partIds=ids.filter(id=>state.rides[0].date>=(state.parts.find(p=>p.id===id).startDate||''));saveState();ritmo(bikeId);render()};
 function delRide(id){const r=state.rides.find(x=>x.id===id);if(!confirm('Excluir esta pedalada e descontar os km?'))return;
  const b=state.bikes.find(x=>x.id===r.bikeId),t=+r.id.split('-')[1];
  b.odometerKm=r1(b.odometerKm-r.distanceKm);b.totalMinutes=r1(b.totalMinutes-r.durationMin);b.totalElevationM=r1(b.totalElevationM-r.elevationM);

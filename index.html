@@ -585,6 +585,13 @@
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
     }
 
+    // Data (local) da última lubrificação registrada; vazio se nunca houve
+    function dataLube(b) {
+      if (!b.lubeResetAt) return '';
+      const d = new Date(b.lubeResetAt);
+      return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    }
+
     function completaListas(d) {
       ['rides', 'maintenances', 'competitions', 'expenses', 'maintFilterParts'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
       return d;
@@ -1185,8 +1192,10 @@
 
       b.odometerKm = Math.round((b.odometerKm + km) * 10) / 10;
       b.totalMinutes += dur; b.totalElevationM += elev;
-      b.lubeKm = Math.round((b.lubeKm + km) * 10) / 10;
-      if (rain) b.lubeRain = true;
+      if (document.getElementById('rd-date').value >= dataLube(b)) {
+        b.lubeKm = Math.round((b.lubeKm + km) * 10) / 10;
+        if (rain) b.lubeRain = true;
+      } else state.rides[0].semLube = true;
 
       const dataPedalada = document.getElementById('rd-date').value;
       state.parts.filter(p => p.bikeId === bikeId && dataPedalada >= (p.startDate || '')).forEach(p => {
@@ -1734,10 +1743,10 @@ submitRide=(e,bikeId,part)=>{const ids=state.parts.filter(p=>p.bikeId===bikeId).
 function delRide(id){const r=state.rides.find(x=>x.id===id);if(!confirm('Excluir esta pedalada e descontar os km?'))return;
  const b=state.bikes.find(x=>x.id===r.bikeId),t=+r.id.split('-')[1];
  b.odometerKm=r1(b.odometerKm-r.distanceKm);b.totalMinutes=r1(b.totalMinutes-r.durationMin);b.totalElevationM=r1(b.totalElevationM-r.elevationM);
- if(t>(b.lubeResetAt||0))b.lubeKm=r1(b.lubeKm-r.distanceKm);
+ if(!r.semLube&&t>(b.lubeResetAt||0))b.lubeKm=r1(b.lubeKm-r.distanceKm);
  state.parts.filter(p=>(r.partIds||[]).includes(p.id)&&t>(p.resetAt||0)).forEach(p=>{p.currentKm=r1(p.currentKm-r.distanceKm);p.currentMinutes=r1(p.currentMinutes-r.durationMin);p.currentElevationM=r1(p.currentElevationM-r.elevationM)});
  state.rides=state.rides.filter(x=>x!==r);
- if(r.rain&&!state.rides.some(x=>x.bikeId===b.id&&x.rain&&+x.id.split('-')[1]>(b.lubeResetAt||0)))b.lubeRain=false;
+ if(r.rain&&!state.rides.some(x=>x.bikeId===b.id&&x.rain&&!x.semLube&&+x.id.split('-')[1]>(b.lubeResetAt||0)))b.lubeRain=false;
  ritmo(b.id);done('Pedalada excluída')}
 
 /* Manutenções e gasto automático */
@@ -1751,7 +1760,8 @@ function delMaint(id){if(!confirm('Excluir este registro?'))return;const m=state
  const p=u&&state.parts.find(x=>x.id===u.partId);
  if(p&&p.resetAt===u.at){['currentKm','currentMinutes','currentElevationM'].forEach(k=>p[k]=r1((p[k]||0)+(u.prev[k]||0)));p.startDate=u.prev.startDate;p.resetAt=u.prev.resetAt||0}
  const b=state.bikes.find(x=>x.id===m.bikeId);
- if(l&&b.lubeResetAt===l.at){b.lubeKm=r1(b.lubeKm+l.km);b.lubeRain=b.lubeRain||l.rain;b.lubeResetAt=l.prevAt}
+ if(l&&b.lubeResetAt===l.at){b.lubeKm=r1(b.lubeKm+l.km);b.lubeRain=b.lubeRain||l.rain;b.lubeResetAt=l.prevAt;
+  state.rides.filter(r=>r.bikeId===b.id&&r.semLube&&+r.id.split('-')[1]>l.at&&r.date>=dataLube(b)).forEach(r=>{b.lubeKm=r1(b.lubeKm+r.distanceKm);if(r.rain)b.lubeRain=true;delete r.semLube})}
  state.maintenances=state.maintenances.filter(x=>x!==m);state.expenses=state.expenses.filter(x=>x.maintId!==id);done('Registro excluído')}
 const det0=openPartDetail;
 openPartDetail=(id,qa)=>{det0(id,qa);document.querySelector('.sheet-body')?.insertAdjacentHTML('beforeend',`<button class="btn btn-danger btn-block" onclick="delPart('${id}')">Excluir peça</button>`)};

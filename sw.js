@@ -1,4 +1,4 @@
-const CACHE_NAME = 'biketelemetry-v1';
+const CACHE_NAME = 'biketelemetry-v5';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -25,11 +25,14 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Serve o app do cache quando estiver sem internet
+// Com internet busca a versão nova; sem internet usa a guardada
 self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      return cachedResponse || fetch(event.request);
-    })
+    fetch(req, { cache: 'no-cache' }).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE_NAME).then((c) => c.put(req, copy)); }
+      return res;
+    }).catch(() => caches.match(req, { ignoreSearch: true }))
   );
 });

@@ -1,0 +1,1773 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14B8A6">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B0E11" />
+  <title>BikeTelemetry • Oficina Técnica</title>
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS — OPÇÃO 1 (OFICINA TÉCNICA) + OPÇÃO 2 (ALTO CONTRASTE)
+       ========================================================================= */
+    :root {
+      --bg: #0B0E11;
+      --bg-grid: rgba(20, 184, 166, 0.035);
+      --surface: #12171D;
+      --surface-2: #182028;
+      --border: #26323D;
+      --text: #F8FAFC;
+      --text-muted: #94A3B8;
+      --cyan: #14B8A6;
+      --cyan-soft: rgba(20, 184, 166, 0.14);
+      --amber: #F59E0B;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --red: #EF4444;
+      --red-soft: rgba(239, 68, 68, 0.15);
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+    }
+
+    body.light {
+      --bg: #F1F5F9;
+      --bg-grid: rgba(15, 23, 42, 0.03);
+      --surface: #FFFFFF;
+      --surface-2: #F8FAFC;
+      --border: #CBD5E1;
+      --text: #0F172A;
+      --text-muted: #475569;
+      --cyan: #0D9488;
+      --cyan-soft: rgba(13, 148, 136, 0.11);
+      --amber: #D97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --red: #DC2626;
+      --red-soft: rgba(220, 38, 38, 0.12);
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, var(--bg-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--bg-grid) 1px, transparent 1px);
+      background-size: 28px 28px;
+      color: var(--text);
+      line-height: 1.35;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .tabular {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .app-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 84px;
+      position: relative;
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: color-mix(in srgb, var(--bg) 93%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+    }
+    .header-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .brand-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); flex-shrink: 0; }
+    .brand-name { font-size: 15px; font-weight: 900; letter-spacing: 0.03em; }
+    .brand-tag {
+      font-size: 9px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--cyan); border: 1px solid color-mix(in srgb, var(--cyan) 40%, transparent);
+      background: var(--cyan-soft); padding: 2px 6px; border-radius: 6px;
+    }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
+    .icon-btn {
+      width: 35px; height: 35px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); display: inline-flex;
+      align-items: center; justify-content: center; cursor: pointer;
+    }
+    .icon-btn:active { transform: scale(0.94); }
+    .icon-btn:hover { border-color: var(--cyan); }
+
+    .header-bike-bar { margin-top: 8px; display: flex; align-items: center; gap: 6px; }
+    .bike-select {
+      flex: 1; height: 34px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 12px; font-weight: 700; outline: none;
+      min-width: 0;
+    }
+    .bike-type-pill {
+      display: inline-flex; align-items: center; padding: 0 8px; height: 34px; border-radius: 9px;
+      border: 1px solid color-mix(in srgb, var(--cyan) 40%, transparent);
+      background: var(--cyan-soft); color: var(--cyan); font-size: 9.5px; font-weight: 900;
+      letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; flex-shrink: 0;
+    }
+
+    /* Main */
+    .app-main { flex: 1; padding: 12px 14px; display: flex; flex-direction: column; gap: 11px; }
+
+    /* Cards & Helpers */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 13px; box-shadow: var(--shadow);
+    }
+    .card.flat { box-shadow: none; background: var(--surface-2); }
+    .card.warn { border-color: var(--amber); }
+    .card.danger { border-color: var(--red); }
+    .card.cyan { border-color: var(--cyan); }
+
+    .eyebrow { font-size: 9.5px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-muted); }
+    .title-sm { font-size: 13px; font-weight: 800; }
+    .title-md { font-size: 15px; font-weight: 800; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .row-gap { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Progress Bar */
+    .bar-track {
+      width: 100%; height: 5px; border-radius: 999px;
+      background: color-mix(in srgb, var(--text-muted) 22%, transparent);
+      overflow: hidden; margin: 7px 0 5px;
+    }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .fill-cyan { background: var(--cyan); }
+    .fill-amber { background: var(--amber); }
+    .fill-red { background: var(--red); }
+    .fill-muted { background: var(--text-muted); }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px;
+      font-size: 9.5px; font-weight: 800; white-space: nowrap; border: 1px solid transparent;
+    }
+    .badge-cyan { background: var(--cyan-soft); color: var(--cyan); border-color: color-mix(in srgb, var(--cyan) 40%, transparent); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); border-color: color-mix(in srgb, var(--amber) 45%, transparent); }
+    .badge-red { background: var(--red-soft); color: var(--red); border-color: color-mix(in srgb, var(--red) 45%, transparent); }
+    .badge-muted { background: var(--surface-2); color: var(--text-muted); border-color: var(--border); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 13px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 12px; font-weight: 800;
+      cursor: pointer; transition: transform 0.12s, border-color 0.15s;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn:hover { border-color: var(--cyan); }
+    .btn-primary { background: var(--cyan); border-color: var(--cyan); color: #041312; }
+    .btn-amber { background: var(--amber); border-color: var(--amber); color: #1A1000; }
+    .btn-danger { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+    .btn-whatsapp { background: #16A34A; border-color: #16A34A; color: #FFFFFF; }
+    .btn-sm { padding: 6px 10px; font-size: 11px; border-radius: 9px; }
+    .btn-block { width: 100%; }
+
+    /* CAD Icon Box */
+    .cad-icon {
+      width: 40px; height: 40px; padding: 5px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--cyan);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .cad-icon.sm { width: 32px; height: 32px; padding: 4px; border-radius: 8px; }
+    .cad-icon.lg { width: 50px; height: 50px; padding: 6px; border-radius: 13px; }
+    .cad-icon.amber { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 45%, transparent); background: var(--amber-soft); }
+    .cad-icon.red { color: var(--red); border-color: color-mix(in srgb, var(--red) 45%, transparent); background: var(--red-soft); }
+    .cad-icon.muted { color: var(--text-muted); opacity: 0.65; }
+
+    /* Part Grid Card */
+    .part-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 11px; text-align: left; color: var(--text); cursor: pointer;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .part-card:active { transform: scale(0.98); }
+    .part-card.warn { border-color: var(--amber); }
+    .part-card.danger { border-color: var(--red); }
+    .part-pct { font-size: 21px; font-weight: 900; line-height: 1; }
+
+    /* Bike Type Picker Grid */
+    .bike-type-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin-bottom: 10px; }
+    .bike-type-card {
+      padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); text-align: left; cursor: pointer;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .bike-type-card.active { border-color: var(--cyan); background: var(--cyan-soft); color: var(--cyan); }
+    .bike-type-card-name { font-size: 11.5px; font-weight: 800; }
+    .bike-type-card-sub { font-size: 9.5px; color: var(--text-muted); }
+
+    /* Filter Chips */
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text-muted); font-size: 11.5px;
+      font-weight: 700; white-space: nowrap; cursor: pointer; display: inline-flex;
+      align-items: center; gap: 5px;
+    }
+    .chip.active { background: var(--cyan); border-color: var(--cyan); color: #041312; }
+
+    /* FAB */
+    .fab {
+      position: fixed; right: calc(50% - 220px); bottom: 78px; z-index: 35;
+      width: 52px; height: 52px; border-radius: 50%; background: var(--cyan); color: #041312;
+      border: none; font-size: 26px; font-weight: 700; display: flex;
+      align-items: center; justify-content: center; box-shadow: 0 8px 22px rgba(20, 184, 166, 0.35);
+      cursor: pointer;
+    }
+    @media (max-width: 480px) { .fab { right: 16px; } }
+    .fab:active { transform: scale(0.92); }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      background: color-mix(in srgb, var(--surface) 95%, transparent);
+      backdrop-filter: blur(12px); border-top: 1px solid var(--border);
+    }
+    .bottom-nav-inner { max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); height: 64px; }
+    .nav-btn {
+      background: transparent; border: none; color: var(--text-muted);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; font-size: 9.5px; font-weight: 800; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--cyan); }
+
+    /* Forms */
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    .field label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+    .input, .select, .textarea {
+      width: 100%; padding: 10px 11px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 13px; font-family: inherit; outline: none;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--cyan); }
+    .textarea { resize: vertical; min-height: 74px; }
+
+    .toggle-rain {
+      display: flex; align-items: center; gap: 9px; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
+      background: var(--amber-soft); color: var(--amber); font-size: 12px; font-weight: 800;
+      cursor: pointer; margin-bottom: 10px;
+    }
+    .toggle-rain input { width: 17px; height: 17px; accent-color: #F59E0B; }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px); display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    @media (min-width: 520px) { .modal-overlay { align-items: center; padding: 14px; } }
+
+    .modal-panel {
+      width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px 20px 0 0; padding: 16px; animation: slideUp 0.18s ease-out;
+    }
+    .modal-panel.fullscreen {
+      height: 100vh; max-height: 100vh; border-radius: 0; padding: 0 0 28px 0;
+      display: flex; flex-direction: column;
+    }
+    @media (min-width: 520px) {
+      .modal-panel { border-radius: 18px; }
+      .modal-panel.fullscreen { height: 92vh; max-height: 92vh; border-radius: 18px; }
+    }
+    @keyframes slideUp { from { transform: translateY(18px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    .sheet-header {
+      position: sticky; top: 0; z-index: 10; background: var(--surface);
+      border-bottom: 1px solid var(--border); padding: 12px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .sheet-body { padding: 14px; display: flex; flex-direction: column; gap: 13px; overflow-y: auto; flex: 1; }
+    .sheet-footer {
+      position: sticky; bottom: 0; background: var(--surface); border-top: 1px solid var(--border);
+      padding: 12px 14px; display: flex; gap: 8px;
+    }
+    .close-btn { background: transparent; border: none; color: var(--text-muted); font-size: 26px; line-height: 1; cursor: pointer; }
+
+    /* Ring SVG */
+    .ring-wrap { position: relative; width: 106px; height: 106px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .ring-plus {
+      position: absolute; right: 0; bottom: 0; width: 32px; height: 32px; border-radius: 50%;
+      border: 2px solid var(--surface); background: var(--cyan); color: #041312; font-size: 19px;
+      font-weight: 900; display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+
+    /* Quick Action Bar */
+    .qa-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      background: transparent; border: none; color: var(--text-muted);
+      font-size: 9.5px; font-weight: 800; cursor: pointer; text-align: center;
+    }
+    .qa-box {
+      width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text-muted); display: flex;
+      align-items: center; justify-content: center;
+    }
+    .qa-btn.active { color: var(--cyan); }
+    .qa-btn.active .qa-box { border-color: var(--cyan); background: var(--cyan-soft); color: var(--cyan); }
+
+    /* Catalog & Filter rows */
+    .catalog-item {
+      width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 10px; margin-bottom: 7px;
+      border-radius: 11px; border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); cursor: pointer; text-align: left;
+    }
+    .catalog-item.dimmed { opacity: 0.62; }
+    .catalog-item:hover { border-color: var(--cyan); opacity: 1; }
+
+    .filter-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 6px; border-bottom: 1px solid var(--border); cursor: pointer;
+    }
+    .filter-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #14B8A6; }
+
+    /* Toast */
+    .toast {
+      position: fixed; top: 74px; left: 50%; transform: translateX(-50%) translateY(-8px);
+      z-index: 90; background: var(--cyan); color: #041312; font-size: 12px; font-weight: 800;
+      padding: 9px 16px; border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      opacity: 0; pointer-events: none; transition: all 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .text-cyan { color: var(--cyan); }
+    .text-amber { color: var(--amber); }
+    .text-red { color: var(--red); }
+    .text-muted { color: var(--text-muted); }
+    .empty-state {
+      text-align: center; padding: 22px 12px; border: 1px dashed var(--border);
+      border-radius: 13px; color: var(--text-muted); font-size: 12px; background: var(--surface);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HEADER FIXO -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <span class="brand-name">BikeTelemetry</span>
+          <span class="brand-tag">Beta</span>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" onclick="openBackupModal()" title="Backup JSON" aria-label="Backup JSON">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+          </button>
+          <button class="icon-btn" onclick="toggleTheme()" title="Alternar Dark / Light" aria-label="Alternar tema">
+            <svg id="theme-svg" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"></svg>
+          </button>
+        </div>
+      </div>
+      <div class="header-bike-bar">
+        <select id="bike-selector" class="bike-select" onchange="selectBike(this.value)" aria-label="Selecionar bike"></select>
+        <span id="header-bike-type-badge" class="bike-type-pill">MTB</span>
+        <button class="btn btn-sm" onclick="openNewBikeModal()">+ Nova Bike</button>
+      </div>
+    </header>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main id="app-main" class="app-main"></main>
+
+    <!-- NAVEGAÇÃO INFERIOR FIXA (5 ABAS) -->
+    <nav class="bottom-nav" aria-label="Navegação principal">
+      <div class="bottom-nav-inner">
+        <button class="nav-btn" data-tab="garagem" onclick="switchTab('garagem')">
+          <svg viewBox="0 0 64 64" width="21" height="21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="44" r="11"/><circle cx="48" cy="44" r="11"/><path d="M16 44l12-22h14l6 22M28 22l6 22H16"/></svg>
+          <span>Garagem</span>
+        </button>
+        <button class="nav-btn" data-tab="pecas" onclick="switchTab('pecas')">
+          <svg viewBox="0 0 64 64" width="21" height="21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="10"/><circle cx="32" cy="32" r="22" stroke-dasharray="6 6"/></svg>
+          <span>Peças</span>
+        </button>
+        <button class="nav-btn" data-tab="manutencao" onclick="switchTab('manutencao')">
+          <svg viewBox="0 0 64 64" width="21" height="21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M40 16a12 12 0 0 0-14 14L12 44a6 6 0 0 0 8 8l14-14a12 12 0 0 0 14-14l-7 7-6-2-2-6 7-7z"/></svg>
+          <span>Manutenção</span>
+        </button>
+        <button class="nav-btn" data-tab="competicoes" onclick="switchTab('competicoes')">
+          <svg viewBox="0 0 64 64" width="21" height="21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 12h28v16a14 14 0 0 1-28 0V12zM18 18H10a6 6 0 0 0 6 10M46 18h8a6 6 0 0 1-6 10M32 42v10M22 52h20"/></svg>
+          <span>Competições</span>
+        </button>
+        <button class="nav-btn" data-tab="gastos" onclick="switchTab('gastos')">
+          <svg viewBox="0 0 64 64" width="21" height="21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="16" width="48" height="32" rx="6"/><circle cx="32" cy="32" r="7"/><path d="M18 24v16M46 24v16"/></svg>
+          <span>Gastos</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- MODAL / SHEET -->
+  <div id="modal-overlay" class="modal-overlay" onclick="if(event.target.id==='modal-overlay') closeModal()">
+    <div id="modal-panel" class="modal-panel"></div>
+  </div>
+
+  <!-- INPUT OCULTO PARA IMPORTAR BACKUP JSON -->
+  <input id="import-file" type="file" accept="application/json,.json" style="display:none" onchange="handleImportJson(event)" />
+
+  <!-- TOAST -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    /* =========================================================================
+       1. CONSTANTES, TIPOS DE BIKE & CATÁLOGO COMPLETO (8 CATEGORIAS)
+       ========================================================================= */
+    const STORAGE_KEY = 'biketelemetry_v5_clean';
+
+    const BIKE_TYPES = [
+      { id: 'MTB', label: 'MTB', defaultLubeKm: 150, defaultWeeklyKm: 100 },
+      { id: 'Speed/Road', label: 'Speed / Road', defaultLubeKm: 250, defaultWeeklyKm: 140 },
+      { id: 'Gravel', label: 'Gravel', defaultLubeKm: 200, defaultWeeklyKm: 100 },
+      { id: 'E-Bike', label: 'E-Bike', defaultLubeKm: 200, defaultWeeklyKm: 90 },
+      { id: 'Urbana/Híbrida', label: 'Urbana / Híbrida', defaultLubeKm: 200, defaultWeeklyKm: 70 },
+      { id: 'TT/Triathlon', label: 'TT / Triathlon', defaultLubeKm: 250, defaultWeeklyKm: 150 },
+      { id: 'BMX/Dirt', label: 'BMX / Dirt', defaultLubeKm: 150, defaultWeeklyKm: 50 },
+      { id: 'Outra', label: 'Outra', defaultLubeKm: 200, defaultWeeklyKm: 80 }
+    ];
+
+    function getBikeTypeMeta(typeId) {
+      return BIKE_TYPES.find(t => t.id === typeId) || BIKE_TYPES[BIKE_TYPES.length - 1];
+    }
+    function getBikeTypeLabel(bike) {
+      if (!bike) return 'MTB';
+      if (bike.type === 'Outra' && bike.customType) return bike.customType;
+      return bike.type || 'MTB';
+    }
+
+    const CATALOG = [
+      {
+        category: 'Revisões e Manutenções',
+        items: [
+          { icon: 'rev_basica', name: 'Revisão Básica', desc: 'Verificação rápida dos itens essenciais de segurança e regulagem.' },
+          { icon: 'rev_completa', name: 'Revisão Completa', desc: 'Revisão completa de transmissão, freios, cubos e lubrificação.' },
+          { icon: 'limpeza', name: 'Limpeza', desc: 'Lavagem técnica e desengraxe da bicicleta e transmissão.' }
+        ]
+      },
+      {
+        category: 'Freios',
+        items: [
+          { icon: 'freio_diant', name: 'Freios Dianteiros', desc: 'Sistema de frenagem dianteiro e regulagem da pinça.' },
+          { icon: 'freio_tras', name: 'Freios Traseiros', desc: 'Sistema de frenagem traseiro e regulagem da pinça.' },
+          { icon: 'disco_diant', name: 'Disco de Freio Dianteiro', desc: 'Rotor dianteiro sujeito a desgaste pelas pastilhas.' },
+          { icon: 'fluido_diant', name: 'Fluído de Freio Dianteiro', desc: 'Fluído hidráulico responsável pela pressão do freio dianteiro.' },
+          { icon: 'disco_tras', name: 'Disco de Freio Traseiro', desc: 'Rotor traseiro sujeito a desgaste pelas pastilhas.' },
+          { icon: 'pastilha_diant', name: 'Pastilhas de Freio Dianteiras', desc: 'Geram atrito contra o rotor dianteiro para desaceleração.' },
+          { icon: 'fluido_tras', name: 'Fluído de Freio Traseiro', desc: 'Fluído hidráulico responsável pela pressão do freio traseiro.' },
+          { icon: 'pastilha_tras', name: 'Pastilhas de Freio Traseiras', desc: 'Geram atrito contra o rotor traseiro para desaceleração.' }
+        ]
+      },
+      {
+        category: 'Acessórios',
+        items: [
+          { icon: 'lanterna_diant', name: 'Lanterna Dianteira', desc: 'Iluminação frontal para visibilidade e segurança.' },
+          { icon: 'sapatilha', name: 'Sapatilha', desc: 'Calçado de ciclismo para eficiência na pedalada.' },
+          { icon: 'capacete', name: 'Capacete', desc: 'Equipamento essencial de proteção craniana.' },
+          { icon: 'lanterna_tras', name: 'Lanterna Traseira', desc: 'Pisca-pisca traseiro para sinalização.' },
+          { icon: 'tacos', name: 'Tacos', desc: 'Tacos de encaixe da sapatilha no pedal clip.' }
+        ]
+      },
+      {
+        category: 'Suspensão',
+        items: [
+          { icon: 'links_balanca', name: 'Links da Balança', desc: 'Rolamentos e pivôs da balança traseira (full suspension).' },
+          { icon: 'susp_tras', name: 'Suspensão Traseira', desc: 'Shock traseiro, calibragem e revisão de retentores.' },
+          { icon: 'susp_diant', name: 'Suspensão Dianteira', desc: 'Garfo de suspensão, óleo e retentores.' }
+        ]
+      },
+      {
+        category: 'Rodas',
+        items: [
+          { icon: 'selante_diant', name: 'Selante Dianteiro', desc: 'Líquido selante para sistema tubeless dianteiro.' },
+          { icon: 'selante_tras', name: 'Selante Traseiro', desc: 'Líquido selante para sistema tubeless traseiro.' },
+          { icon: 'pneu_diant', name: 'Pneu Dianteiro', desc: 'Ligação com o terreno, controle e aderência frontal.' },
+          { icon: 'pneu_tras', name: 'Pneu Traseiro', desc: 'Tração e desgaste mais acelerado na roda traseira.' },
+          { icon: 'roda_diant', name: 'Roda Dianteira', desc: 'Aro, raios e alinhamento da roda dianteira.' },
+          { icon: 'roda_tras', name: 'Roda Traseira', desc: 'Aro, raios e alinhamento da roda traseira.' },
+          { icon: 'cubo_tras', name: 'Cubo Traseiro', desc: 'Rolamentos e freehub da roda traseira.' },
+          { icon: 'cubo_diant', name: 'Cubo Dianteiro', desc: 'Rolamentos e eixo da roda dianteira.' }
+        ]
+      },
+      {
+        category: 'Transmissão',
+        items: [
+          { icon: 'roldana', name: 'Roldana', desc: 'Roldanas do câmbio traseiro que guiam a corrente.' },
+          { icon: 'cambio_diant', name: 'Câmbio Dianteiro', desc: 'Responsável pelas trocas de marchas nas coroas.' },
+          { icon: 'corrente', name: 'Corrente', desc: 'Transmite a energia do pedivela para a roda traseira.' },
+          { icon: 'cassete', name: 'Cassete', desc: 'Conjunto de engrenagens traseiras fixas no freehub.' },
+          { icon: 'coroa', name: 'Coroas Dianteiras', desc: 'Transmitem a força da pedalada para a corrente.' },
+          { icon: 'cambio_tras', name: 'Câmbio Traseiro', desc: 'Responsável pelas trocas de marchas no cassete.' },
+          { icon: 'pedivela', name: 'Pedivela', desc: 'Par de braços que conecta os pedais à coroa.' }
+        ]
+      },
+      {
+        category: 'Demais itens',
+        items: [
+          { icon: 'bike_fit', name: 'Bike Fit', desc: 'Ajuste biomecânico entre atleta e bicicleta.' },
+          { icon: 'selim', name: 'Selim', desc: 'Banco da bicicleta para conforto e apoio.' },
+          { icon: 'motor', name: 'Motor', desc: 'Unidade motriz em bicicletas elétricas (e-bike).' },
+          { icon: 'mov_central', name: 'Movimento Central', desc: 'Rolamentos centrais onde gira o pedivela.' },
+          { icon: 'canote', name: 'Canote', desc: 'Tubo que conecta o selim ao quadro.' },
+          { icon: 'pedal', name: 'Pedal', desc: 'Conecta o pé/sapatilha ao pedivela.' },
+          { icon: 'caixa_dir', name: 'Caixa de Direção', desc: 'Permite o giro suave do guidão e garfo.' },
+          { icon: 'guidao', name: 'Guidão', desc: 'Barra de direção e apoio frontal.' },
+          { icon: 'mov_dir', name: 'Movimento de Direção', desc: 'Rolamentos que interligam o garfo ao quadro.' }
+        ]
+      },
+      {
+        category: 'Demais peças',
+        items: [
+          { icon: 'rev_nova', name: 'Revisão de Bike Nova', desc: 'Primeira revisão pós-compra oferecida pela loja.' },
+          { icon: 'aniversario', name: 'Lembrete de Aniversário', desc: 'Lembrete anual para checagem ou benefício da bike.' },
+          { icon: 'eletronico', name: 'Sistema Eletrônico', desc: 'Câmbio/canote eletrônico sem fio ou cabeado.' },
+          { icon: 'aerobar', name: 'Aerobar', desc: 'Extensor aerodinâmico de guidão (TT/Triathlon).' },
+          { icon: 'pos_venda', name: 'Revisão Pós-Venda', desc: 'Inspeção de acompanhamento pós-serviço.' },
+          { icon: 'bateria', name: 'Bateria', desc: 'Bateria de e-bike ou sistema eletrônico.' },
+          { icon: 'fita_guidao', name: 'Fita de Guidão', desc: 'Fita de revestimento e aderência do guidão.' },
+          { icon: 'antifuro_diant', name: 'Fita Antifuro Dianteira', desc: 'Proteção interna contra furos no pneu dianteiro.' },
+          { icon: 'antifuro_tras', name: 'Fita Antifuro Traseira', desc: 'Proteção interna contra furos no pneu traseiro.' }
+        ]
+      }
+    ];
+
+    const ALL_CATALOG_ITEMS = CATALOG.flatMap(g => g.items.map(i => ({ ...i, category: g.category })));
+
+    const DEFAULT_STATE = {
+      theme: 'dark',
+      activeTab: 'garagem',
+      selectedBikeId: '',
+      shopPhone: '',
+      partSearch: '',
+      maintFilterType: 'Todas',
+      maintFilterParts: [],
+      bikes: [], parts: [], rides: [], maintenances: [], competitions: [], expenses: []
+    };
+
+    let state = loadState();
+    let currentQA = 'lembretes';
+    let selectedNewBikeType = 'MTB';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.bikes)) {
+            parsed.bikes = parsed.bikes.map(b => ({
+              ...b,
+              type: b.type || 'MTB',
+              customType: b.customType || '',
+              weeklyKm: Number(b.weeklyKm) > 0 ? Number(b.weeklyKm) : getBikeTypeMeta(b.type || 'MTB').defaultWeeklyKm
+            }));
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    /* Helpers */
+    function esc(s) {
+      return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+    function fmtKm(v) { return Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 }); }
+    function fmtInt(v) { return Math.round(Number(v || 0)).toLocaleString('pt-BR'); }
+    function fmtTime(mins) {
+      const m = Math.max(0, Math.round(Number(mins || 0)));
+      return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}m`;
+    }
+    function fmtBRL(v) { return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+    function fmtDate(iso) {
+      if (!iso) return '-';
+      const p = String(iso).split('-');
+      return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+    }
+    function fmtDateLong(iso) {
+      if (!iso) return '-';
+      const months = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+      const p = String(iso).split('-');
+      return p.length === 3 ? `${Number(p[2])} ${months[Number(p[1]) - 1] || p[1]} ${p[0]}` : iso;
+    }
+    function todayISO() { return new Date().toISOString().split('T')[0]; }
+    function getActiveBike() { return state.bikes.find(b => b.id === state.selectedBikeId) || state.bikes[0]; }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window.__tt);
+      window.__tt = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function applyTheme() {
+      const isLight = state.theme === 'light';
+      document.body.classList.toggle('light', isLight);
+      document.getElementById('theme-svg').innerHTML = isLight
+        ? '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'
+        : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+    }
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      saveState();
+      showToast(state.theme === 'dark' ? 'Dark Mode ativado' : 'Light Mode ativado');
+    }
+
+    /* =========================================================================
+       2. INLINE CAD/BLUEPRINT SVGs (viewBox="0 0 64 64") — ÚNICOS POR ITEM
+       ========================================================================= */
+    const ICON_BY_NAME = {};
+    CATALOG.forEach(g => g.items.forEach(i => { ICON_BY_NAME[i.name.toLowerCase()] = i.icon; }));
+
+    const CAD_SVGS = {
+      rev_basica: `<rect x="14" y="10" width="36" height="46" rx="5" stroke-width="2.4" fill="currentColor" fill-opacity="0.08"/><rect x="24" y="6" width="16" height="8" rx="2" stroke-width="2.2"/><path d="M22 28l4 4 8-8M22 42h14" stroke-width="2.4"/>`,
+      rev_completa: `<rect x="14" y="10" width="36" height="46" rx="5" stroke-width="2.4" fill="currentColor" fill-opacity="0.1"/><rect x="24" y="6" width="16" height="8" rx="2" stroke-width="2.2"/><path d="M21 25l3.5 3.5 7-7M21 36l3.5 3.5 7-7M21 47l3.5 3.5 7-7M36 25h8M36 36h8M36 47h8" stroke-width="2.2"/>`,
+      limpeza: `<path d="M12 24h22l8-10h8v6h-5l-8 10v4H12z" stroke-width="2.4" fill="currentColor" fill-opacity="0.1"/><path d="M16 40v8M24 40v12M32 40v8M20 50v4" stroke-width="2.4"/>`,
+      freio_diant: `<path d="M12 18h20l8 12-10 4-6-8H12z" stroke-width="2.4" fill="currentColor" fill-opacity="0.12"/><path d="M36 28c6 6 10 14 10 24" stroke-width="2.6"/><circle cx="16" cy="22" r="2.2" fill="currentColor"/>`,
+      freio_tras: `<path d="M52 18H32l-8 12 10 4 6-8h12z" stroke-width="2.4" fill="currentColor" fill-opacity="0.12"/><path d="M28 28c-6 6-10 14-10 24" stroke-width="2.6"/><circle cx="48" cy="22" r="2.2" fill="currentColor"/>`,
+      disco_diant: `<circle cx="32" cy="32" r="22" stroke-width="2.5" fill="currentColor" fill-opacity="0.08"/><circle cx="32" cy="32" r="15" stroke-width="1.8" stroke-dasharray="4 3"/><circle cx="32" cy="32" r="7" stroke-width="2.2"/><path d="M32 10l-3 15M32 54l3-15M10 32l15 3M54 32l-15-3" stroke-width="2"/>`,
+      disco_tras: `<circle cx="32" cy="32" r="20" stroke-width="2.5" fill="currentColor" fill-opacity="0.08"/><circle cx="32" cy="32" r="13" stroke-width="1.8" stroke-dasharray="3 3"/><circle cx="32" cy="32" r="6" stroke-width="2.2"/><path d="M32 12v14M32 38v14M12 32h14M38 32h14" stroke-width="2.2"/>`,
+      fluido_diant: `<rect x="24" y="6" width="16" height="8" rx="2" stroke-width="2.4" fill="currentColor" fill-opacity="0.18"/><path d="M18 18h28l4 32a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4l4-32z" stroke-width="2.4" fill="currentColor" fill-opacity="0.08"/><path d="M32 26c5 6 7 9 7 12a7 7 0 1 1-14 0c0-3 2-6 7-12z" stroke-width="2" fill="currentColor" fill-opacity="0.22"/>`,
+      fluido_tras: `<rect x="22" y="6" width="20" height="8" rx="2" stroke-width="2.4" fill="currentColor" fill-opacity="0.18"/><path d="M16 18h32l3 32a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4l3-32z" stroke-width="2.4" fill="currentColor" fill-opacity="0.08"/><path d="M24 34h16M24 42h12" stroke-width="2.2"/>`,
+      pastilha_diant: `<path d="M24 18v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6" stroke-width="2.4"/><rect x="12" y="18" width="40" height="34" rx="6" stroke-width="2.4" fill="currentColor" fill-opacity="0.1"/><rect x="18" y="25" width="28" height="20" rx="3" stroke-width="2" fill="currentColor" fill-opacity="0.2"/>`,
+      pastilha_tras: `<path d="M22 18v-6a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v6" stroke-width="2.4"/><rect x="14" y="18" width="36" height="34" rx="6" stroke-width="2.4" fill="currentColor" fill-opacity="0.1"/><circle cx="32" cy="35" r="8" stroke-width="2" fill="currentColor" fill-opacity="0.18"/>`,
+      lanterna_diant: `<rect x="12" y="22" width="28" height="20" rx="5" stroke-width="2.5" fill="currentColor" fill-opacity="0.12"/><path d="M20 42v10h8V42M44 22l10-6M46 32h10M44 42l10 6" stroke-width="2.4"/>`,
+      lanterna_tras: `<rect x="16" y="22" width="32" height="20" rx="10" stroke-width="2.5" fill="currentColor" fill-opacity="0.12"/><circle cx="26" cy="32" r="2.6" fill="currentColor"/><circle cx="32" cy="32" r="2.6" fill="currentColor"/><circle cx="38" cy="32" r="2.6" fill="currentColor"/>`,
+      sapatilha: `<path d="M10 42h44v6H10zM14 42l6-18 12 8 18 4 4 6" stroke-width="2.4" fill="currentColor" fill-opacity="0.12"/>`,
+      capacete: `<path d="M10 38c0-14 10-22 22-22s22 8 22 22H10z" stroke-width="2.5" fill="currentColor" fill-opacity="0.12"/><path d="M16 38l8 12h16l8-12M22 24h20" stroke-width="2.2"/>`,
+      tacos: `<path d="M18 18h28l6 14-6 14H18l-6-14z" stroke-width="2.4" fill="currentColor" fill-opacity="0.14"/><circle cx="25" cy="32" r="3" stroke-width="2"/><circle cx="39" cy="32" r="3" stroke-width="2"/>`,
+      links_balanca: `<path d="M12 36L30 14h20l-6 12H32L20 40z" stroke-width="2.4" fill="currentColor" fill-opacity="0.12"/><circle cx="16" cy="36" r="3.5" fill="currentColor"/><circle cx="46" cy="20" r="3.5" fill="currentColor"/>`,
+      susp_tras: `<rect x="24" y="8" width="16" height="8" rx="3" stroke-width="2.4"/><rect x="24" y="48" width="16" height="8" rx="3" stroke-width="2.4"/><rect x="20" y="16" width="24" height="32" rx="4" stroke-width="2.4" fill="currentColor" fill-opacity="0.12"/><path d="M18 24h28M18 32h28M18 40h28" stroke-width="2.4"/>`,
+      susp_diant: `<line x1="32" y1="5" x2="32" y2="15" stroke-width="3"/><path d="M15 15h34" stroke-width="3"/><rect x="17" y="15" width="7" height="19" stroke-width="2.2" fill="currentColor" fill-opacity="0.1"/><rect x="40" y="15" width="7" height="19" stroke-width="2.2" fill="currentColor" fill-opacity="0.1"/><rect x="15" y="34" width="11" height="24" rx="3" stroke-width="2.4" fill="currentColor" fill-opacity="0.18"/><rect x="38" y="34" width="11" height="24" rx="3" stroke-width="2.4" fill="currentColor" fill-opacity="0.18"/>`,
+      selante_diant: `<rect x="24" y="8" width="16" height="7" rx="2" stroke-width="2.4"/><path d="M18 18h28v32a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4V18z" stroke-width="2.4" fill="currentColor" fill-opacity="0.12"/><path d="M32 26c4 5 6 8 6 10a6 6 0 1 1-12 0c0-2 2-5 6-10z" stroke-width="2"/>`,
+      selante_tras: `<rect x="22" y="8" width="20" height="7" rx="2" stroke-width="2.4"/><path d="M16 18h32v32a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4V18z" stroke-width="2.4" fill="currentColor" fill-opacity="0.12"/><path d="M24 30h16M24 38h16" stroke-width="2"/>`,
+      pneu_diant: `<rect x="18" y="6" width="28" height="52" rx="10" stroke-width="2.6" fill="currentColor" fill-opacity="0.1"/><path d="M18 16h6M40 16h6M18 27h6M40 27h6M18 38h6M40 38h6M18 48h6M40 48h6" stroke-width="2.4"/>`,
+      pneu_tras: `<rect x="15" y="6" width="34" height="52" rx="11" stroke-width="2.8" fill="currentColor" fill-opacity="0.12"/><path d="M15 16h7M42 16h7M15 28h7M42 28h7M15 40h7M42 40h7M15 50h7M42 50h7" stroke-width="2.6"/>`,
+      roda_diant: `<circle cx="32" cy="32" r="24" stroke-width="2.6"/><circle cx="32" cy="32" r="4.5" stroke-width="2.4"/><path d="M32 8v19M32 37v19M8 32h19M37 32h19" stroke-width="1.8"/>`,
+      roda_tras: `<circle cx="32" cy="32" r="24" stroke-width="2.6"/><circle cx="32" cy="32" r="9" stroke-width="2" stroke-dasharray="3 2"/><circle cx="32" cy="32" r="4" fill="currentColor"/>`,
+      cubo_diant: `<line x1="8" y1="32" x2="56" y2="32" stroke-width="3"/><rect x="18" y="21" width="28" height="22" rx="4" stroke-width="2.4" fill="currentColor" fill-opacity="0.12"/>`,
+      cubo_tras: `<line x1="6" y1="32" x2="58" y2="32" stroke-width="3"/><rect x="14" y="20" width="22" height="24" rx="4" stroke-width="2.4" fill="currentColor" fill-opacity="0.12"/><rect x="36" y="23" width="14" height="18" rx="2" stroke-width="2.2"/>`,
+      roldana: `<circle cx="32" cy="32" r="20" stroke-width="2.6" stroke-dasharray="6 4" fill="currentColor" fill-opacity="0.12"/><circle cx="32" cy="32" r="8" stroke-width="2.4"/>`,
+      cambio_diant: `<path d="M18 14h16v14l14 14-6 6-14-14H18z" stroke-width="2.4" fill="currentColor" fill-opacity="0.12"/>`,
+      cambio_tras: `<circle cx="24" cy="18" r="8" stroke-width="2.4" fill="currentColor" fill-opacity="0.12"/><path d="M24 26l14 22M38 48l6-14" stroke-width="2.4"/>`,
+      corrente: `<rect x="6" y="23" width="22" height="18" rx="9" stroke-width="2.6" fill="currentColor" fill-opacity="0.1"/><rect x="36" y="23" width="22" height="18" rx="9" stroke-width="2.6" fill="currentColor" fill-opacity="0.1"/><rect x="19" y="27" width="26" height="10" rx="5" stroke-width="2.2"/><circle cx="15" cy="32" r="2.8" fill="currentColor"/><circle cx="49" cy="32" r="2.8" fill="currentColor"/>`,
+      cassete: `<circle cx="32" cy="32" r="23" stroke-width="2.4" stroke-dasharray="4 3" fill="currentColor" fill-opacity="0.08"/><circle cx="32" cy="32" r="15" stroke-width="2.2" stroke-dasharray="3 2.5"/><circle cx="32" cy="32" r="6.5" stroke-width="2.4" fill="currentColor" fill-opacity="0.2"/>`,
+      coroa: `<circle cx="32" cy="32" r="22" stroke-width="2.6" stroke-dasharray="5 3" fill="currentColor" fill-opacity="0.1"/><circle cx="32" cy="32" r="8" stroke-width="2.2"/>`,
+      pedivela: `<circle cx="22" cy="22" r="10" stroke-width="2.4" fill="currentColor" fill-opacity="0.12"/><path d="M29 29l21 21" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="50" r="4.5" stroke-width="2.2"/>`,
+      bike_fit: `<path d="M12 46h40M20 46V26h18l8 20" stroke-width="2.4"/><circle cx="32" cy="18" r="5" stroke-width="2.2"/>`,
+      selim: `<path d="M8 32c14-4 28-6 48-2l-2 8c-14 0-28 2-44 0z" stroke-width="2.5" fill="currentColor" fill-opacity="0.14"/><path d="M28 38l-4 14M36 38l4 14" stroke-width="2.4"/>`,
+      motor: `<circle cx="32" cy="32" r="20" stroke-width="2.4" fill="currentColor" fill-opacity="0.12"/><path d="M36 16l-10 17h9l-7 15" stroke-width="2.8"/>`,
+      mov_central: `<rect x="10" y="22" width="44" height="20" rx="6" stroke-width="2.4" fill="currentColor" fill-opacity="0.1"/><circle cx="32" cy="32" r="4" fill="currentColor"/>`,
+      canote: `<rect x="27" y="14" width="10" height="42" rx="3" stroke-width="2.4" fill="currentColor" fill-opacity="0.12"/><path d="M20 14h24" stroke-width="2.4"/>`,
+      pedal: `<rect x="14" y="22" width="36" height="20" rx="5" stroke-width="2.4" fill="currentColor" fill-opacity="0.12"/><line x1="6" y1="32" x2="14" y2="32" stroke-width="3"/>`,
+      caixa_dir: `<rect x="18" y="14" width="28" height="8" rx="3" stroke-width="2.4"/><rect x="22" y="22" width="20" height="20" stroke-width="2.2"/><rect x="18" y="42" width="28" height="8" rx="3" stroke-width="2.4"/>`,
+      guidao: `<path d="M8 22h12l8 12h8l8-12h12" stroke-width="3.2"/>`,
+      mov_dir: `<circle cx="32" cy="32" r="20" stroke-width="2.4"/><circle cx="32" cy="32" r="10" stroke-width="2.2"/>`,
+      rev_nova: `<rect x="14" y="10" width="36" height="46" rx="5" stroke-width="2.4" fill="currentColor" fill-opacity="0.08"/><path d="M32 22l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" stroke-width="2"/>`,
+      aniversario: `<rect x="14" y="28" width="36" height="24" rx="4" stroke-width="2.4" fill="currentColor" fill-opacity="0.12"/><path d="M32 28V16" stroke-width="2.4"/><circle cx="32" cy="12" r="3" fill="currentColor"/>`,
+      eletronico: `<rect x="14" y="18" width="36" height="28" rx="6" stroke-width="2.4" fill="currentColor" fill-opacity="0.1"/><circle cx="24" cy="32" r="4" stroke-width="2"/><path d="M34 26h10M34 38h10" stroke-width="2.2"/>`,
+      aerobar: `<path d="M14 48V24c0-8 6-12 6-12M50 48V24c0-8-6-12-6-12M14 36h36" stroke-width="2.6"/>`,
+      pos_venda: `<path d="M12 34l10-10 10 10 10-10 10 10-12 14H24z" stroke-width="2.4" fill="currentColor" fill-opacity="0.12"/>`,
+      bateria: `<rect x="19" y="12" width="26" height="42" rx="5" stroke-width="2.4" fill="currentColor" fill-opacity="0.1"/><rect x="26" y="7" width="12" height="5" rx="1.5" stroke-width="2"/><path d="M35 21l-8 12h7l-5 12" stroke-width="2.8"/>`,
+      fita_guidao: `<circle cx="32" cy="32" r="20" stroke-width="2.6" fill="currentColor" fill-opacity="0.1"/><circle cx="32" cy="32" r="9" stroke-width="2.4"/>`,
+      antifuro_diant: `<ellipse cx="32" cy="24" rx="20" ry="8" stroke-width="2.4"/><path d="M12 24v16c0 4.4 9 8 20 8s20-3.6 20-8V24" stroke-width="2.4"/>`,
+      antifuro_tras: `<ellipse cx="32" cy="24" rx="20" ry="8" stroke-width="2.4" fill="currentColor" fill-opacity="0.12"/><path d="M12 24v16c0 4.4 9 8 20 8s20-3.6 20-8V24" stroke-width="2.4"/>`,
+      lubrificacao: `<rect x="24" y="6" width="16" height="8" rx="2" stroke-width="2.4" fill="currentColor" fill-opacity="0.18"/><path d="M18 18h28l4 32a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4l4-32z" stroke-width="2.4" fill="currentColor" fill-opacity="0.08"/><path d="M32 27c5 6 7 9 7 12a7 7 0 1 1-14 0c0-3 2-6 7-12z" stroke-width="2" fill="currentColor" fill-opacity="0.22"/>`,
+      default: `<path d="M40 16a11 11 0 0 0-13 13L13 43a5.5 5.5 0 0 0 8 8l14-14a11 11 0 0 0 13-13l-6 6-5-1.5-1.5-5 6-6z" stroke-width="2.4" fill="currentColor" fill-opacity="0.12"/>`
+    };
+
+    function getCadSvg(name) {
+      const key = (name || '').toLowerCase().trim();
+      let inner = CAD_SVGS[ICON_BY_NAME[key]];
+      if (!inner) {
+        if (key.includes('lubrifica')) inner = CAD_SVGS.lubrificacao;
+        else if (key.includes('corrente')) inner = CAD_SVGS.corrente;
+        else if (key.includes('cassete')) inner = CAD_SVGS.cassete;
+        else if (key.includes('pneu')) inner = CAD_SVGS.pneu_diant;
+        else if (key.includes('pastilha')) inner = CAD_SVGS.pastilha_diant;
+        else if (key.includes('disco')) inner = CAD_SVGS.disco_diant;
+        else inner = CAD_SVGS.default;
+      }
+      return `<svg viewBox="0 0 64 64" width="100%" height="100%" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+    }
+
+    function cadIcon(name, tone = '', size = '') {
+      return `<div class="cad-icon ${tone} ${size}">${getCadSvg(name)}</div>`;
+    }
+
+    function getPartStatus(p) {
+      const lim = Number(p.limitKm || 0);
+      if (lim <= 0) return { pct: 0, remaining: null, label: 'SEM ALERTA', badgeCls: 'badge-muted', fillCls: 'fill-muted', cardCls: '', tone: 'muted', color: '#94A3B8', alert: false };
+      const pct = Math.round((p.currentKm / lim) * 100);
+      const remaining = Math.max(0, lim - p.currentKm);
+      if (p.mutedAlert) return { pct, remaining, label: 'SILENCIADO', badgeCls: 'badge-muted', fillCls: 'fill-muted', cardCls: '', tone: 'muted', color: '#94A3B8', alert: false };
+      if (pct >= 100) return { pct, remaining: 0, label: 'TROCA 100%', badgeCls: 'badge-red', fillCls: 'fill-red', cardCls: 'danger', tone: 'red', color: '#EF4444', alert: true };
+      if (pct >= 80) return { pct, remaining, label: 'ALERTA 80%', badgeCls: 'badge-amber', fillCls: 'fill-amber', cardCls: 'warn', tone: 'amber', color: '#F59E0B', alert: true };
+      return { pct, remaining, label: 'OK', badgeCls: 'badge-cyan', fillCls: 'fill-cyan', cardCls: '', tone: '', color: '#14B8A6', alert: false };
+    }
+
+    function formatReplacementForecast(part, weeklyKm) {
+      const lim = Number(part.limitKm || 0);
+      if (lim <= 0) return { text: 'Alerta desativado', short: 'OFF', badgeCls: 'badge-muted' };
+      const remainingKm = lim - Number(part.currentKm || 0);
+      if (remainingKm <= 0) return { text: 'Troca imediata', short: 'Troca imediata', badgeCls: 'badge-red' };
+      const pace = Math.max(Number(weeklyKm) || 100, 1);
+      const weeks = remainingKm / pace;
+      if (weeks < 1) {
+        const days = Math.max(1, Math.round(weeks * 7));
+        const label = days >= 6 ? '~1 semana' : `~${days} ${days === 1 ? 'dia' : 'dias'}`;
+        return { text: label, short: label, badgeCls: 'badge-amber' };
+      }
+      if (weeks < 8) {
+        const w = Math.max(1, Math.round(weeks));
+        const label = `~${w} ${w === 1 ? 'semana' : 'semanas'}`;
+        return { text: label, short: label, badgeCls: w <= 2 ? 'badge-amber' : 'badge-cyan' };
+      }
+      const months = Math.max(1, Math.round(weeks / 4.33));
+      const label = `~${months} ${months === 1 ? 'mês' : 'meses'}`;
+      return { text: label, short: label, badgeCls: 'badge-muted' };
+    }
+
+    function updateWeeklyKm(bikeId, val) {
+      const b = state.bikes.find(x => x.id === bikeId);
+      if (!b) return;
+      const num = Math.max(1, Math.round(Number(val) || 100));
+      b.weeklyKm = num;
+      saveState();
+      render();
+      showToast(`Ritmo semanal: ${num} km/sem`);
+    }
+
+    function recalcWeeklyKmFromRides(bikeId) {
+      const b = state.bikes.find(x => x.id === bikeId);
+      if (!b) return;
+      const bikeRides = state.rides.filter(r => r.bikeId === bikeId);
+      if (!bikeRides.length) {
+        showToast('Registre pedaladas para calcular a média.');
+        return;
+      }
+      const totalKm = bikeRides.reduce((acc, r) => acc + Number(r.distanceKm || 0), 0);
+      const dates = bikeRides.map(r => new Date(r.date).getTime()).filter(Boolean);
+      const spanWeeks = dates.length >= 2 ? Math.max(1, (Math.max(...dates) - Math.min(...dates)) / (7 * 24 * 60 * 60 * 1000)) : 1;
+      const avg = Math.max(10, Math.round(totalKm / spanWeeks));
+      b.weeklyKm = avg;
+      saveState();
+      render();
+      showToast(`Média recalculada: ${avg} km/sem`);
+    }
+
+    /* =========================================================================
+       3. RENDERIZAÇÃO DAS 5 ABAS
+       ========================================================================= */
+    function switchTab(tab) {
+      state.activeTab = tab;
+      saveState();
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function selectBike(val) {
+      if (val === '__new__') {
+        const sel = document.getElementById('bike-selector');
+        if (sel) sel.value = state.selectedBikeId;
+        openNewBikeModal();
+        return;
+      }
+      state.selectedBikeId = val;
+      saveState();
+      render();
+    }
+
+    function render() {
+      applyTheme();
+      const activeBike = getActiveBike();
+      const sel = document.getElementById('bike-selector');
+      sel.innerHTML =
+        state.bikes.map(b => `<option value="${b.id}" ${b.id === state.selectedBikeId ? 'selected' : ''}>${esc(b.name)} • ${fmtKm(b.odometerKm)} km</option>`).join('') +
+        `<option value="__new__">+ Nova Bike...</option>`;
+      document.getElementById('header-bike-type-badge').textContent = getBikeTypeLabel(activeBike).toUpperCase();
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === state.activeTab));
+
+      const main = document.getElementById('app-main');
+      if (state.activeTab === 'garagem') main.innerHTML = renderGaragem();
+      else if (state.activeTab === 'pecas') main.innerHTML = renderPecas();
+      else if (state.activeTab === 'manutencao') main.innerHTML = renderManutencao();
+      else if (state.activeTab === 'competicoes') main.innerHTML = renderCompeticoes();
+      else if (state.activeTab === 'gastos') main.innerHTML = renderGastos();
+    }
+
+    /* ABA 1: GARAGEM */
+    function renderGaragem() {
+      const bike = getActiveBike();
+      const weeklyKm = Number(bike.weeklyKm || 100);
+      const parts = state.parts.filter(p => p.bikeId === bike.id).map(p => ({
+        ...p,
+        st: getPartStatus(p),
+        fc: formatReplacementForecast(p, weeklyKm)
+      }));
+      const alertParts = parts.filter(p => p.st.alert).sort((a, b) => b.st.pct - a.st.pct);
+      const lubeLim = Number(bike.lubeLimitKm || 0);
+      const lubePct = lubeLim > 0 ? Math.min(100, Math.round((bike.lubeKm / lubeLim) * 100)) : 0;
+      const lubeFill = bike.lubeRain ? 'fill-amber' : lubePct >= 100 ? 'fill-red' : lubePct >= 80 ? 'fill-amber' : 'fill-cyan';
+      const lubeTone = bike.lubeRain ? 'amber' : lubePct >= 100 ? 'red' : lubePct >= 80 ? 'amber' : '';
+
+      return `
+        <section class="card cyan">
+          <div class="row-between">
+            <div>
+              <div class="eyebrow" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span>Hodômetro • ${esc(bike.name)}</span>
+                <span class="badge badge-cyan">${esc(getBikeTypeLabel(bike)).toUpperCase()}</span>
+              </div>
+              <div class="tabular" style="font-size:32px;font-weight:900;line-height:1.1;margin-top:2px;">
+                ${fmtKm(bike.odometerKm)} <span style="font-size:13px;color:var(--text-muted);">km</span>
+              </div>
+              <div class="tabular" style="font-size:11px;color:var(--text-muted);margin-top:4px;">
+                ⏱ ${fmtTime(bike.totalMinutes)} &nbsp;•&nbsp; ↗ ${fmtInt(bike.totalElevationM)} m
+              </div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openRideModal('${bike.id}')">+ Registrar<br/>Pedalada</button>
+          </div>
+          <div style="margin-top:10px;padding-top:9px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span class="eyebrow">Ritmo p/ previsão</span>
+            <div style="display:flex;align-items:center;gap:5px;">
+              <input class="input tabular" type="number" min="1" value="${weeklyKm}" style="width:68px;padding:4px 7px;font-size:11.5px;text-align:center;" onchange="updateWeeklyKm('${bike.id}', this.value)" />
+              <span style="font-size:10px;color:var(--text-muted);font-weight:700;">km/sem</span>
+              <button class="btn btn-sm" style="padding:4px 8px;font-size:10px;" onclick="recalcWeeklyKmFromRides('${bike.id}')">↻ Média</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card ${bike.lubeRain ? 'warn' : lubePct >= 100 ? 'danger' : lubePct >= 80 ? 'warn' : ''}">
+          <div class="row-between" style="cursor:pointer;" onclick="openLubeModal('${bike.id}')">
+            <div class="row-gap">
+              ${cadIcon('Lubrificação', lubeTone)}
+              <div style="min-width:0;">
+                <div class="eyebrow">Lubrificação da Corrente</div>
+                <div class="title-sm truncate">${esc(bike.lubeProduct || 'Configurar cera / produto')}</div>
+              </div>
+            </div>
+            <span class="tabular" style="font-size:21px;font-weight:900;color:${bike.lubeRain ? 'var(--amber)' : lubePct >= 100 ? 'var(--red)' : lubePct >= 80 ? 'var(--amber)' : 'var(--cyan)'};">${lubeLim > 0 ? lubePct + '%' : 'OFF'}</span>
+          </div>
+
+          ${lubeLim > 0 ? `
+            <div class="bar-track"><div class="bar-fill ${lubeFill}" style="width:${lubePct}%"></div></div>
+            <div class="row-between tabular" style="font-size:10.5px;color:var(--text-muted);margin-bottom:8px;">
+              <span>${fmtKm(bike.lubeKm)} / ${fmtKm(lubeLim)} km</span>
+              <span>Restam ${fmtKm(Math.max(0, lubeLim - bike.lubeKm))} km</span>
+            </div>
+          ` : `<div style="font-size:11px;color:var(--text-muted);margin:8px 0;">Alerta desativado (limite 0 km)</div>`}
+
+          ${bike.lubeRain ? `
+            <div style="margin-bottom:8px;padding:6px 10px;border-radius:8px;background:var(--amber-soft);border:1px solid var(--amber);color:var(--amber);font-size:11px;font-weight:800;">
+              ⚠ Pegou chuva/lama — recomendado limpar e relubrificar
+            </div>
+          ` : ''}
+
+          <div class="grid-2">
+            <button class="btn btn-sm" onclick="openLubeModal('${bike.id}')">Configurar</button>
+            <button class="btn btn-primary btn-sm" onclick="quickResetLube('${bike.id}')">Registrar & Zerar</button>
+          </div>
+        </section>
+
+        <div class="row-between">
+          <span class="eyebrow">Peças em Atenção (${alertParts.length})</span>
+          <button class="btn btn-sm" onclick="switchTab('pecas')">Ver todas (${parts.length})</button>
+        </div>
+
+        ${alertParts.length ? `
+          <div class="grid-2">
+            ${alertParts.map(p => `
+              <button class="part-card ${p.st.cardCls}" onclick="openPartDetail('${p.id}')">
+                <div class="row-between" style="align-items:flex-start;margin-bottom:7px;">
+                  ${cadIcon(p.name, p.st.tone, 'sm')}
+                  <span class="part-pct tabular" style="color:${p.st.color};">${p.st.pct}%</span>
+                </div>
+                <div class="title-sm truncate">${esc(p.name)}</div>
+                <div class="bar-track"><div class="bar-fill ${p.st.fillCls}" style="width:${Math.min(100, p.st.pct)}%"></div></div>
+                <div class="row-between tabular" style="font-size:9.5px;color:var(--text-muted);gap:4px;">
+                  <span>${fmtKm(p.currentKm)}/${fmtKm(p.limitKm)}</span>
+                  <span class="badge ${p.fc.badgeCls}" style="padding:1px 5px;font-size:8.5px;">${p.fc.short}</span>
+                </div>
+              </button>
+            `).join('')}
+          </div>
+        ` : `<div class="empty-state">✓ Tudo em dia em <strong>${esc(bike.name)}</strong>.</div>`}
+      `;
+    }
+
+    /* ABA 2: PEÇAS */
+    function renderPecas() {
+      const bike = getActiveBike();
+      const weeklyKm = Number(bike.weeklyKm || 100);
+      const q = (state.partSearch || '').toLowerCase();
+      const parts = state.parts
+        .filter(p => p.bikeId === bike.id && (p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)))
+        .map(p => ({ ...p, st: getPartStatus(p), fc: formatReplacementForecast(p, weeklyKm) }))
+        .sort((a, b) => b.st.pct - a.st.pct);
+
+      return `
+        <div class="row-between">
+          <div>
+            <div class="eyebrow">${esc(bike.name)}</div>
+            <div class="title-md">Peças Ativas (${parts.length})</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openCatalogModal()">+ Peça</button>
+        </div>
+
+        <input class="input" type="text" value="${esc(state.partSearch || '')}" placeholder="Buscar peça instalada..." id="busca" oninput="buscaPeca(this)" />
+
+        ${parts.length ? `
+          <div class="grid-2">
+            ${parts.map(p => `
+              <button class="part-card ${p.st.cardCls}" onclick="openPartDetail('${p.id}')">
+                <div class="row-between" style="align-items:flex-start;margin-bottom:7px;">
+                  ${cadIcon(p.name, p.st.tone, 'sm')}
+                  <span class="part-pct tabular" style="color:${p.st.color};">${p.limitKm > 0 ? p.st.pct + '%' : '—'}</span>
+                </div>
+                <div class="title-sm truncate">${esc(p.name)}</div>
+                <div style="font-size:9.5px;color:var(--text-muted);" class="truncate">${esc(p.category)}</div>
+                <div class="bar-track"><div class="bar-fill ${p.st.fillCls}" style="width:${p.limitKm > 0 ? Math.min(100, p.st.pct) : 0}%"></div></div>
+                <div class="row-between tabular" style="font-size:9.5px;color:var(--text-muted);gap:4px;">
+                  <span>${fmtKm(p.currentKm)} km</span>
+                  <span class="badge ${p.fc.badgeCls}" style="padding:1px 5px;font-size:8.5px;">${p.fc.short}</span>
+                </div>
+              </button>
+            `).join('')}
+          </div>
+        ` : `<div class="empty-state">Nenhuma peça encontrada. Toque em <strong>+ Peça</strong>.</div>`}
+      `;
+    }
+
+    /* ABA 3: MANUTENÇÃO */
+    function renderManutencao() {
+      const bike = getActiveBike();
+      let list = state.maintenances.filter(m => m.bikeId === bike.id);
+      if (state.maintFilterParts.length) list = list.filter(m => state.maintFilterParts.includes(m.partName));
+      if (state.maintFilterType === 'Troca' || state.maintFilterType === 'Reparo') list = list.filter(m => m.type === state.maintFilterType);
+      list.sort((a, b) => state.maintFilterType === 'Mais antigos' ? new Date(a.date) - new Date(b.date) : new Date(b.date) - new Date(a.date));
+
+      const chips = ['Todas', 'Mais antigos', 'Troca', 'Reparo'];
+      return `
+        <div class="chips">
+          <button class="chip ${state.maintFilterParts.length ? 'active' : ''}" onclick="openMaintFilterModal()">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            Filtrar${state.maintFilterParts.length ? ` (${state.maintFilterParts.length})` : ''}
+          </button>
+          ${chips.map(c => `<button class="chip ${state.maintFilterType === c ? 'active' : ''}" onclick="state.maintFilterType='${c}'; saveState(); render();">${c}</button>`).join('')}
+        </div>
+
+        ${list.length ? list.map(m => `
+          <div class="card" style="padding:12px;">
+            <div class="row-gap" style="align-items:flex-start;">
+              ${cadIcon(m.partName, m.type === 'Troca' ? '' : 'amber', 'sm')}
+              <div style="flex:1;min-width:0;">
+                <div class="row-between">
+                  <span class="title-sm truncate">${esc(m.partName)}</span>
+                  <span class="tabular" style="font-size:10.5px;color:var(--text-muted);">${fmtDate(m.date)}</span>
+                </div>
+                <div class="row-between" style="margin-top:3px;font-size:11px;color:var(--text-muted);">
+                  <span>${esc(m.type)} • ${esc(m.responsible || 'Eu')}</span>
+                  <span class="tabular" style="font-weight:800;color:var(--text);">${fmtBRL(m.cost || 0)}</span>
+                </div>
+                ${m.notes ? `<div style="font-size:10.5px;color:var(--text-muted);margin-top:4px;">${esc(m.notes)}</div>` : ''}<button class="btn btn-danger btn-sm" style="margin-top:6px" onclick="delMaint('${m.id}')">Excluir</button>
+              </div>
+            </div>
+          </div>
+        `).join('') : `<div class="empty-state">Nenhum registro de manutenção para os filtros selecionados.</div>`}
+
+        <button class="fab" onclick="openNewMaintModal()" aria-label="Nova manutenção">+</button>
+      `;
+    }
+
+    /* ABA 4: COMPETIÇÕES */
+    function renderCompeticoes() {
+      const list = [...state.competitions].sort((a, b) => new Date(b.date) - new Date(a.date));
+      return `
+        <div class="row-between">
+          <div><div class="eyebrow">Calendário</div><div class="title-md">Competições (${list.length})</div></div>
+          <button class="btn btn-primary btn-sm" onclick="openNewCompModal()">+ Prova</button>
+        </div>
+        ${list.length ? list.map(c => `
+          <div class="card">
+            <div class="row-between">
+              <span class="title-sm truncate">${esc(c.name)}</span>
+              <span class="badge badge-cyan tabular">${fmtKm(c.distanceKm)} km</span>
+            </div>
+            <div class="row-between" style="margin-top:6px;font-size:11px;color:var(--text-muted);">
+              <span>📅 ${fmtDate(c.date)} • ${esc(c.category || 'Geral')}<br>Custo total: <b>${fmtBRL(custoProva(c.id))}</b></span>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="badge ${c.status === 'Concluída' ? 'badge-cyan' : 'badge-amber'}">${esc(c.status)}</span>
+                <button class="icon-btn" style="width:26px;height:26px;border-radius:7px;color:var(--red);" onclick="deleteComp('${c.id}')" title="Excluir">×</button>
+              </div>
+            </div>
+          </div>
+        `).join('') : `<div class="empty-state">Nenhuma prova cadastrada.</div>`}
+      `;
+    }
+
+    /* ABA 5: GASTOS */
+    function renderGastos() {
+      const total = state.expenses.reduce((a, e) => a + Number(e.amount || 0), 0);
+      const list = [...state.expenses].sort((a, b) => new Date(b.date) - new Date(a.date));
+      return `
+        <section class="card">
+          <div class="row-between">
+            <div><div class="eyebrow">Total Acumulado</div><div class="tabular text-cyan" style="font-size:26px;font-weight:900;">${fmtBRL(total)}</div></div>
+            <button class="btn btn-primary btn-sm" onclick="openNewExpenseModal()">+ Gasto</button>
+          </div>
+        </section>
+        ${list.length ? list.map(e => `
+          <div class="card" style="padding:11px 13px;">
+            <div class="row-between">
+              <div style="min-width:0;">
+                <div class="title-sm truncate">${esc(e.description)}</div>
+                <div style="font-size:10.5px;color:var(--text-muted);">${esc(e.category)} • ${fmtDate(e.date)}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;shrink:0;">
+                <span class="tabular text-amber" style="font-size:13px;font-weight:800;">${fmtBRL(e.amount)}</span>
+                <button class="icon-btn" style="width:26px;height:26px;border-radius:7px;color:var(--red);" onclick="deleteExpense('${e.id}')" title="Excluir">×</button>
+              </div>
+            </div>
+          </div>
+        `).join('') : `<div class="empty-state">Nenhum gasto lançado.</div>`}
+      `;
+    }
+
+    /* =========================================================================
+       4. MODAIS & AÇÕES
+       ========================================================================= */
+    function openModal(html, fullscreen = false) {
+      const panel = document.getElementById('modal-panel');
+      panel.classList.toggle('fullscreen', fullscreen);
+      panel.innerHTML = html;
+      document.getElementById('modal-overlay').classList.add('open');
+    }
+    function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+
+    /* Nova Bike (8 Tipos) */
+    function openNewBikeModal() {
+      selectedNewBikeType = 'MTB';
+      const def = getBikeTypeMeta(selectedNewBikeType);
+      openModal(`
+        <div class="row-between" style="margin-bottom:12px;">
+          <div><div class="eyebrow">Garagem Multi-Bike</div><div class="title-md">Nova Bike</div></div>
+          <button class="close-btn" onclick="closeModal()">×</button>
+        </div>
+        <form onsubmit="submitNewBike(event)">
+          <div class="field">
+            <label>Tipo de Bike</label>
+            <div id="nb-type-grid" class="bike-type-grid">
+              ${BIKE_TYPES.map(t => `
+                <button type="button" class="bike-type-card ${t.id === selectedNewBikeType ? 'active' : ''}" data-type="${esc(t.id)}" onclick="pickNewBikeType('${esc(t.id)}')">
+                  <span class="bike-type-card-name">${esc(t.label)}</span>
+                  <span class="bike-type-card-sub tabular">Lube: ${t.defaultLubeKm} km</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div id="nb-custom-wrap" class="field" style="display:none;">
+            <label>Especifique o tipo</label>
+            <input id="nb-custom" class="input" placeholder="Ex.: Fat Bike, Tandem, Dobrável..." />
+          </div>
+          <div class="field">
+            <label>Nome / Modelo</label>
+            <input id="nb-name" class="input" required placeholder="Ex.: Specialized Epic, Caloi Strada..." />
+          </div>
+          <div class="grid-3">
+            <div class="field"><label>KM inicial</label><input id="nb-km" class="input tabular" type="number" min="0" step="0.1" value="0" /></div>
+            <div class="field"><label>Ritmo (km/sem)</label><input id="nb-weekly" class="input tabular" type="number" min="1" value="${def.defaultWeeklyKm}" /></div>
+            <div class="field"><label>Lube (km)</label><input id="nb-lube" class="input tabular" type="number" min="0" value="${def.defaultLubeKm}" /></div>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">Cadastrar Bike</button>
+        </form>
+      `);
+    }
+
+    function pickNewBikeType(typeId) {
+      selectedNewBikeType = typeId;
+      document.querySelectorAll('#nb-type-grid .bike-type-card').forEach(btn => btn.classList.toggle('active', btn.dataset.type === typeId));
+      document.getElementById('nb-custom-wrap').style.display = typeId === 'Outra' ? 'flex' : 'none';
+      const meta = getBikeTypeMeta(typeId);
+      document.getElementById('nb-lube').value = meta.defaultLubeKm;
+      document.getElementById('nb-weekly').value = meta.defaultWeeklyKm;
+    }
+
+    function submitNewBike(e) {
+      e.preventDefault();
+      const type = selectedNewBikeType || 'MTB';
+      const customType = type === 'Outra' ? (document.getElementById('nb-custom').value.trim() || 'Outra') : '';
+      const meta = getBikeTypeMeta(type);
+      const b = {
+        id: 'bike-' + Date.now(),
+        name: document.getElementById('nb-name').value.trim(),
+        type, customType,
+        odometerKm: Math.max(0, Number(document.getElementById('nb-km').value || 0)),
+        totalMinutes: 0, totalElevationM: 0,
+        weeklyKm: Math.max(1, Number(document.getElementById('nb-weekly').value || meta.defaultWeeklyKm)),
+        lubeKm: 0,
+        lubeLimitKm: Math.max(0, Number(document.getElementById('nb-lube').value ?? meta.defaultLubeKm)),
+        lubeProduct: '', lubeRain: false
+      };
+      state.bikes.push(b);
+      state.selectedBikeId = b.id;
+      saveState(); closeModal(); render();
+      showToast(`${b.name} (${getBikeTypeLabel(b)}) cadastrada!`);
+    }
+
+    /* Registrar Pedalada */
+    function openRideModal(bikeId, partId = null) {
+      const b = state.bikes.find(x => x.id === bikeId);
+      openModal(`
+        <div class="row-between" style="margin-bottom:12px;">
+          <div><div class="eyebrow">${esc(b.name)}</div><div class="title-md">Registrar Pedalada</div></div>
+          <button class="close-btn" onclick="closeModal()">×</button>
+        </div>
+        <form onsubmit="submitRide(event, '${b.id}', ${partId ? `'${partId}'` : 'null'})">
+          <div class="field"><label>Nome</label><input id="rd-title" class="input" value="Pedalada da tarde" required /></div>
+          <div class="grid-3">
+            <div class="field"><label>KM</label><input id="rd-km" class="input tabular" type="number" step="0.1" min="0.1" required placeholder="42.5" /></div>
+            <div class="field"><label>Horas</label><input id="rd-h" class="input tabular" type="number" min="0" value="2" /></div>
+            <div class="field"><label>Min</label><input id="rd-m" class="input tabular" type="number" min="0" max="59" value="0" /></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>Altimetria (m)</label><input id="rd-elev" class="input tabular" type="number" min="0" value="250" /></div>
+            <div class="field"><label>Data</label><input id="rd-date" class="input" type="date" value="${todayISO()}" required /></div>
+          </div>
+          <label class="toggle-rain"><input id="rd-rain" type="checkbox" /><span>🌧 Pegou chuva / lama</span></label>
+          <button class="btn btn-primary btn-block" type="submit">Salvar Pedalada</button>
+        </form>
+      `);
+    }
+
+    function submitRide(e, bikeId, reopenPartId) {
+      e.preventDefault();
+      const b = state.bikes.find(x => x.id === bikeId);
+      const km = Number(document.getElementById('rd-km').value || 0);
+      const dur = Number(document.getElementById('rd-h').value || 0) * 60 + Number(document.getElementById('rd-m').value || 0);
+      const elev = Number(document.getElementById('rd-elev').value || 0);
+      const rain = document.getElementById('rd-rain').checked;
+
+      state.rides.unshift({
+        id: 'r-' + Date.now(), bikeId, title: document.getElementById('rd-title').value.trim(),
+        date: document.getElementById('rd-date').value, distanceKm: km, durationMin: dur, elevationM: elev, rain
+      });
+
+      b.odometerKm = Math.round((b.odometerKm + km) * 10) / 10;
+      b.totalMinutes += dur; b.totalElevationM += elev;
+      b.lubeKm = Math.round((b.lubeKm + km) * 10) / 10;
+      if (rain) b.lubeRain = true;
+
+      state.parts.filter(p => p.bikeId === bikeId).forEach(p => {
+        p.currentKm = Math.round((p.currentKm + km) * 10) / 10;
+        p.currentMinutes = (p.currentMinutes || 0) + dur;
+        p.currentElevationM = (p.currentElevationM || 0) + elev;
+      });
+
+      saveState(); render();
+      if (reopenPartId) openPartDetail(reopenPartId); else closeModal();
+      showToast(`+${fmtKm(km)} km registrados!`);
+    }
+
+    /* Lubrificação */
+    function openLubeModal(bikeId) {
+      const b = state.bikes.find(x => x.id === bikeId);
+      openModal(`
+        <div class="row-between" style="margin-bottom:12px;">
+          <div><div class="eyebrow">${esc(b.name)}</div><div class="title-md">Configurar Lubrificação</div></div>
+          <button class="close-btn" onclick="closeModal()">×</button>
+        </div>
+        <form onsubmit="saveLubeConfig(event, '${b.id}')">
+          <div class="field"><label>Limite de KM (0 desativa)</label><input id="lb-lim" class="input tabular" type="number" min="0" value="${b.lubeLimitKm ?? 150}" required /></div>
+          <div class="field"><label>Produto / Cera</label><input id="lb-prod" class="input" value="${esc(b.lubeProduct || '')}" placeholder="Ex.: Smoove, Squirt, Algoo..." /></div>
+          <label class="toggle-rain"><input id="lb-rain" type="checkbox" ${b.lubeRain ? 'checked' : ''} /><span>🌧 Pegou chuva / lama</span></label>
+          <button class="btn btn-primary btn-block" type="submit">Salvar Configuração</button>
+        </form>
+      `);
+    }
+    function saveLubeConfig(e, bikeId) {
+      e.preventDefault();
+      const b = state.bikes.find(x => x.id === bikeId);
+      b.lubeLimitKm = Math.max(0, Number(document.getElementById('lb-lim').value || 0));
+      b.lubeProduct = document.getElementById('lb-prod').value.trim();
+      b.lubeRain = document.getElementById('lb-rain').checked;
+      saveState(); closeModal(); render(); showToast('Lubrificação atualizada!');
+    }
+    function quickResetLube(bikeId) {
+      const b = state.bikes.find(x => x.id === bikeId);
+      state.maintenances.unshift({
+        id: 'm-' + Date.now(), bikeId: b.id, partName: 'Lubrificação da Corrente', type: 'Reparo',
+        responsible: 'Eu', date: todayISO(), cost: 0, kmAt: b.odometerKm,
+        notes: `${b.lubeProduct || 'Cera/Óleo'}${b.lubeRain ? ' (Pós chuva/lama)' : ''}`
+      });
+      b.lubeKm = 0; b.lubeRain = false;
+      saveState(); render(); showToast('Lubrificação registrada e zerada!');
+    }
+
+    /* Catálogo */
+    function openCatalogModal() {
+      openModal(`
+        <div class="sheet-header">
+          <button class="close-btn" onclick="closeModal()">×</button>
+          <div class="title-md">Adicionar peça ou item</div>
+          <span style="width:24px;"></span>
+        </div>
+        <div class="sheet-body">
+          <input class="input" type="text" placeholder="Procure por uma peça ou item" oninput="renderCatalogList(this.value)" />
+          <div id="catalog-list"></div>
+        </div>
+      `, true);
+      renderCatalogList('');
+    }
+    function renderCatalogList(q) {
+      const term = (q || '').toLowerCase();
+      const activeNames = new Set(state.parts.filter(p => p.bikeId === getActiveBike().id).map(p => p.name));
+      let html = '';
+      CATALOG.forEach(group => {
+        const items = group.items.filter(i => i.name.toLowerCase().includes(term) || i.desc.toLowerCase().includes(term) || group.category.toLowerCase().includes(term));
+        if (!items.length) return;
+        html += `<div class="eyebrow" style="margin:12px 0 6px;">${esc(group.category)}</div>`;
+        items.forEach(i => {
+          const exists = activeNames.has(i.name);
+          html += `
+            <button class="catalog-item ${exists ? 'dimmed' : ''}" onclick="openAddPartConfig('${esc(i.name)}', '${esc(group.category)}')">
+              ${cadIcon(i.name, exists ? 'muted' : '', 'sm')}
+              <div style="flex:1;min-width:0;">
+                <div class="row-between">
+                  <span class="title-sm truncate">${esc(i.name)}</span>
+                  ${exists ? `<span class="badge badge-muted">Adicionado</span>` : `<span class="text-cyan" style="font-weight:900;">+</span>`}
+                </div>
+                <div style="font-size:10.5px;color:var(--text-muted);" class="truncate">${esc(i.desc)}</div>
+              </div>
+            </button>`;
+        });
+      });
+      document.getElementById('catalog-list').innerHTML = html || `<div class="empty-state">Nenhum item encontrado.</div>`;
+    }
+    function openAddPartConfig(name, category) {
+      const defLim = (category === 'Acessórios' || category === 'Demais itens' || category === 'Demais peças') ? 0 : 1500;
+      openModal(`
+        <div class="row-between" style="margin-bottom:12px;">
+          <div class="row-gap">${cadIcon(name, '', 'sm')}<div><div class="eyebrow">${esc(category)}</div><div class="title-md">${esc(name)}</div></div></div>
+          <button class="close-btn" onclick="openCatalogModal()">×</button>
+        </div>
+        <form onsubmit="submitNewPart(event, '${esc(name)}', '${esc(category)}')">
+          <div class="grid-2">
+            <div class="field"><label>KM inicial</label><input id="np-cur" class="input tabular" type="number" min="0" value="0" required /></div>
+            <div class="field"><label>Limite KM (0 desativa)</label><input id="np-lim" class="input tabular" type="number" min="0" value="${defLim}" required /></div>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">Adicionar à ${esc(getActiveBike().name)}</button>
+        </form>
+      `);
+    }
+    function submitNewPart(e, name, category) {
+      e.preventDefault();
+      state.parts.push({
+        id: 'p-' + Date.now(), bikeId: getActiveBike().id, name, category,
+        currentKm: Math.max(0, Number(document.getElementById('np-cur').value || 0)),
+        currentMinutes: 0, currentElevationM: 0,
+        limitKm: Math.max(0, Number(document.getElementById('np-lim').value || 0)),
+        startDate: todayISO(), notes: '', mutedAlert: false
+      });
+      saveState(); closeModal(); render(); showToast(`${name} adicionada!`);
+    }
+
+    /* Full-Screen Part Detail Modal */
+    function openPartDetail(partId, qa = null) {
+      if (qa) currentQA = qa;
+      const p = state.parts.find(x => x.id === partId);
+      if (!p) return;
+      const bike = state.bikes.find(b => b.id === p.bikeId) || getActiveBike();
+      const weeklyKm = Number(bike.weeklyKm || 100);
+      const st = getPartStatus(p);
+      const fc = formatReplacementForecast(p, weeklyKm);
+      const r = 42, circ = 2 * Math.PI * r;
+      const offset = p.limitKm > 0 ? circ - (Math.min(100, st.pct) / 100) * circ : circ;
+      const rides = state.rides.filter(rd => rd.bikeId === bike.id).sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      const cleanPhone = String(state.shopPhone || '').replace(/\D/g, '');
+      const waMsg = encodeURIComponent(`Olá! Quero verificar "${p.name}" na minha bike ${bike.name} (${fmtKm(p.currentKm)} km).`);
+      const waUrl = `https://wa.me/${cleanPhone}?text=${waMsg}`;
+
+      let qaPanel = '';
+      if (currentQA === 'lembretes') {
+        qaPanel = `
+          <form onsubmit="savePartLimit(event, '${p.id}')" class="card flat">
+            <div class="eyebrow text-cyan" style="margin-bottom:8px;">Lembretes — Limite de KM</div>
+            <div class="grid-2">
+              <div class="field"><label>Limite KM (0 desativa)</label><input id="ed-lim" class="input tabular" type="number" min="0" value="${p.limitKm}" required /></div>
+              <div class="field"><label>KM atual</label><input id="ed-cur" class="input tabular" type="number" step="0.1" min="0" value="${p.currentKm}" required /></div>
+            </div>
+            <button class="btn btn-primary btn-block" type="submit">Salvar Limite</button>
+          </form>`;
+      } else if (currentQA === 'trocar') {
+        qaPanel = `
+          <form onsubmit="submitPartSwap(event, '${p.id}')" class="card flat">
+            <div class="eyebrow text-cyan" style="margin-bottom:8px;">Trocar peça & zerar KM</div>
+            <div class="grid-2">
+              <div class="field"><label>Responsável</label><input id="sw-resp" class="input" value="Eu" /></div>
+              <div class="field"><label>Custo (R$)</label><input id="sw-cost" class="input tabular" type="number" step="0.01" min="0" value="0" /></div>
+            </div>
+            <div class="field"><label>Observação</label><input id="sw-note" class="input" placeholder="Ex.: Peça nova instalada" /></div>
+            <button class="btn btn-primary btn-block" type="submit">Registrar Troca & Zerar</button>
+          </form>`;
+      } else if (currentQA === 'manutencao') {
+        qaPanel = `
+          <form onsubmit="submitPartRepair(event, '${p.id}')" class="card flat">
+            <div class="eyebrow text-amber" style="margin-bottom:8px;">Manutenção / Reparo</div>
+            <div class="grid-2">
+              <div class="field"><label>Responsável</label><input id="rp-resp" class="input" value="Oficina" /></div>
+              <div class="field"><label>Custo (R$)</label><input id="rp-cost" class="input tabular" type="number" step="0.01" min="0" value="0" /></div>
+            </div>
+            <div class="field"><label>Descrição</label><input id="rp-note" class="input" required placeholder="Ex.: Regulagem, limpeza..." /></div>
+            <button class="btn btn-amber btn-block" type="submit">Salvar Manutenção</button>
+          </form>`;
+      } else if (currentQA === 'anotacoes') {
+        qaPanel = `
+          <form onsubmit="savePartNotes(event, '${p.id}')" class="card flat">
+            <div class="eyebrow text-cyan" style="margin-bottom:8px;">Anotações técnicas</div>
+            <div class="field"><textarea id="pt-notes" class="textarea">${esc(p.notes || '')}</textarea></div>
+            <button class="btn btn-primary btn-block" type="submit">Salvar Anotações</button>
+          </form>`;
+      }
+
+      openModal(`
+        <div class="sheet-header">
+          <button class="close-btn" onclick="closeModal()">←</button>
+          <div class="title-md truncate" style="flex:1;text-align:center;">${esc(p.name)}</div>
+          <button class="icon-btn" onclick="openShopPhoneModal('${p.id}')" title="WhatsApp da oficina">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+          </button>
+        </div>
+
+        <div class="sheet-body">
+          <div class="row-gap">
+            ${cadIcon(p.name, st.tone, 'lg')}
+            <div style="min-width:0;">
+              <div class="eyebrow text-cyan">${esc(p.category)}</div>
+              <div class="title-md truncate">${esc(p.name)}</div>
+            </div>
+          </div>
+
+          <div class="card flat">
+            <div class="eyebrow" style="margin-bottom:6px;">Totais</div>
+            <div class="grid-3">
+              <div><div style="font-size:10px;color:var(--text-muted);">Distância</div><div class="tabular" style="font-size:14px;font-weight:800;">${fmtKm(p.currentKm)} km</div></div>
+              <div><div style="font-size:10px;color:var(--text-muted);">Tempo</div><div class="tabular" style="font-size:14px;font-weight:800;">${fmtTime(p.currentMinutes)}</div></div>
+              <div><div style="font-size:10px;color:var(--text-muted);">Altimetria</div><div class="tabular" style="font-size:14px;font-weight:800;">${fmtInt(p.currentElevationM)} m</div></div>
+            </div>
+          </div>
+
+          <div class="card flat" style="display:flex;align-items:center;gap:14px;">
+            <div class="ring-wrap">
+              <svg width="106" height="106" viewBox="0 0 100 100" style="transform:rotate(-90deg);">
+                <circle cx="50" cy="50" r="${r}" stroke="currentColor" stroke-opacity="0.14" stroke-width="8" fill="none"/>
+                <circle cx="50" cy="50" r="${r}" stroke="${st.color}" stroke-width="8" stroke-linecap="round" fill="none" stroke-dasharray="${circ}" stroke-dashoffset="${offset}"/>
+              </svg>
+              <div class="ring-center">
+                <span class="tabular" style="font-size:19px;font-weight:900;color:${st.color};">${p.limitKm > 0 ? st.pct + '%' : '—'}</span>
+                <span style="font-size:9px;font-weight:800;color:var(--text-muted);">Utilizado</span>
+              </div>
+              <button class="ring-plus" onclick="openRideModal('${bike.id}', '${p.id}')" title="Somar pedalada">+</button>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <div class="row-between">
+                <span style="font-size:11px;color:var(--text-muted);">Distância</span>
+                <button class="icon-btn" style="width:28px;height:28px;border-radius:8px;" onclick="openPartDetail('${p.id}', 'lembretes')" title="Editar limite">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </button>
+              </div>
+              <div style="font-size:14px;font-weight:800;margin-top:2px;">
+                ${p.limitKm > 0 ? `Fazer manutenção em ${fmtKm(st.remaining)} km` : 'Sem limite configurado'}
+              </div>
+              <div class="tabular" style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">
+                ${fmtKm(p.currentKm)} ${p.limitKm > 0 ? `/ ${fmtKm(p.limitKm)} km` : 'km'}
+              </div>
+              <div style="margin-top:6px;">
+                <span class="badge ${fc.badgeCls}">Previsão: ${fc.text} • ${weeklyKm} km/sem</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="title-sm">Monitoramento atual</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">Início em ${fmtDateLong(p.startDate)}</div>
+            <div class="grid-3">
+              <div><div style="font-size:10px;color:var(--text-muted);">Distância</div><div class="tabular" style="font-size:13.5px;font-weight:800;">${fmtKm(p.currentKm)} km</div></div>
+              <div><div style="font-size:10px;color:var(--text-muted);">Tempo</div><div class="tabular" style="font-size:13.5px;font-weight:800;">${fmtTime(p.currentMinutes)}</div></div>
+              <div><div style="font-size:10px;color:var(--text-muted);">Altimetria</div><div class="tabular" style="font-size:13.5px;font-weight:800;">${fmtInt(p.currentElevationM)} m</div></div>
+            </div>
+          </div>
+
+          <div class="grid-5">
+            <button class="qa-btn ${currentQA === 'lembretes' ? 'active' : ''}" onclick="openPartDetail('${p.id}', 'lembretes')">
+              <div class="qa-box"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
+              <span>Lembretes</span>
+            </button>
+            <button class="qa-btn ${currentQA === 'trocar' ? 'active' : ''}" onclick="openPartDetail('${p.id}', 'trocar')">
+              <div class="qa-box"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg></div>
+              <span>Trocar</span>
+            </button>
+            <button class="qa-btn ${currentQA === 'manutencao' ? 'active' : ''}" onclick="openPartDetail('${p.id}', 'manutencao')">
+              <div class="qa-box"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+              <span>Manutenção</span>
+            </button>
+            <button class="qa-btn ${currentQA === 'anotacoes' ? 'active' : ''}" onclick="openPartDetail('${p.id}', 'anotacoes')">
+              <div class="qa-box"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></div>
+              <span>Anotações</span>
+            </button>
+            <button class="qa-btn" onclick="mutePartAlert('${p.id}')">
+              <div class="qa-box"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64A9 9 0 0 1 20.77 15M6.16 6.16a9 9 0 1 0 12.68 12.68M2 2l20 20"/></svg></div>
+              <span>Zerar aviso</span>
+            </button>
+          </div>
+
+          ${qaPanel}
+
+          <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-block" style="text-decoration:none;padding:12px;">
+            Chamar oficina (WhatsApp)
+          </a>
+
+          <div>
+            <div class="row-between" style="margin-bottom:8px;">
+              <span class="title-sm">Pedaladas realizadas</span>
+              <button class="btn btn-sm" onclick="openRideModal('${bike.id}', '${p.id}')">+ Nova</button>
+            </div>
+            ${rides.length ? rides.map(rd => `
+              <div class="card flat" style="padding:10px 12px;margin-bottom:7px;">
+                <div class="row-between">
+                  <div><div class="title-sm">${esc(rd.title)}</div><div style="font-size:10.5px;color:var(--text-muted);">${fmtDate(rd.date)}</div></div>
+                  <div style="text-align:right;"><div class="tabular" style="font-size:13px;font-weight:800;">${fmtKm(rd.distanceKm)} km</div><div class="tabular" style="font-size:10.5px;color:var(--text-muted);">${fmtInt(rd.elevationM)} m</div></div>
+                </div>
+              </div>
+            `).join('') : `<div class="empty-state">Nenhuma pedalada registrada.</div>`}
+          </div>
+        </div>
+      `, true);
+    }
+
+    function openShopPhoneModal(partId) {
+      openModal(`
+        <div class="row-between" style="margin-bottom:12px;"><div class="title-md">WhatsApp da Oficina</div><button class="close-btn" onclick="openPartDetail('${partId}')">×</button></div>
+        <form onsubmit="event.preventDefault(); state.shopPhone=document.getElementById('sp-num').value.trim(); saveState(); showToast('WhatsApp salvo!'); openPartDetail('${partId}');">
+          <div class="field"><label>Número com DDI+DDD (ex.: 5521999999999)</label><input id="sp-num" class="input tabular" value="${esc(state.shopPhone || '')}" required /></div>
+          <button class="btn btn-primary btn-block" type="submit">Salvar</button>
+        </form>
+      `);
+    }
+
+    function savePartLimit(e, id) {
+      e.preventDefault();
+      const p = state.parts.find(x => x.id === id);
+      p.limitKm = Math.max(0, Number(document.getElementById('ed-lim').value || 0));
+      p.currentKm = Math.max(0, Number(document.getElementById('ed-cur').value || 0));
+      p.mutedAlert = false;
+      saveState(); render(); openPartDetail(id, 'lembretes'); showToast('Limite atualizado!');
+    }
+    function submitPartSwap(e, id) {
+      e.preventDefault();
+      const p = state.parts.find(x => x.id === id);
+      const b = state.bikes.find(x => x.id === p.bikeId);
+      state.maintenances.unshift({
+        id: 'm-' + Date.now(), bikeId: p.bikeId, partName: p.name, type: 'Troca',
+        responsible: document.getElementById('sw-resp').value.trim() || 'Eu',
+        cost: Number(document.getElementById('sw-cost').value || 0),
+        date: todayISO(), kmAt: b ? b.odometerKm : 0, notes: document.getElementById('sw-note').value.trim()
+      });
+      p.currentKm = 0; p.currentMinutes = 0; p.currentElevationM = 0; p.startDate = todayISO(); p.mutedAlert = false;
+      saveState(); closeModal(); render(); showToast('Troca registrada e KM zerado!');
+    }
+    function submitPartRepair(e, id) {
+      e.preventDefault();
+      const p = state.parts.find(x => x.id === id);
+      const b = state.bikes.find(x => x.id === p.bikeId);
+      state.maintenances.unshift({
+        id: 'm-' + Date.now(), bikeId: p.bikeId, partName: p.name, type: 'Reparo',
+        responsible: document.getElementById('rp-resp').value.trim() || 'Oficina',
+        cost: Number(document.getElementById('rp-cost').value || 0),
+        date: todayISO(), kmAt: b ? b.odometerKm : 0, notes: document.getElementById('rp-note').value.trim()
+      });
+      saveState(); closeModal(); render(); showToast('Manutenção registrada!');
+    }
+    function savePartNotes(e, id) {
+      e.preventDefault();
+      const p = state.parts.find(x => x.id === id);
+      p.notes = document.getElementById('pt-notes').value.trim();
+      saveState(); showToast('Anotações salvas!');
+    }
+    function mutePartAlert(id) {
+      const p = state.parts.find(x => x.id === id);
+      p.mutedAlert = true;
+      saveState(); render(); openPartDetail(id); showToast('Aviso silenciado!');
+    }
+
+    /* Filtro Avançado (Manutenção) */
+    function openMaintFilterModal() {
+      const selected = new Set(state.maintFilterParts);
+      openModal(`
+        <div class="sheet-header">
+          <button class="close-btn" onclick="closeModal()">×</button>
+          <div class="title-md">Filtro</div>
+          <button class="btn btn-sm" onclick="document.querySelectorAll('.mf-cb').forEach(c=>c.checked=false)">Limpar</button>
+        </div>
+        <div class="sheet-body">
+          <div class="eyebrow">Peças e itens</div>
+          <div>
+            ${ALL_CATALOG_ITEMS.map(item => `
+              <label class="filter-row">
+                <div class="row-gap">${cadIcon(item.name, '', 'sm')}<span class="title-sm">${esc(item.name)}</span></div>
+                <input class="mf-cb" type="checkbox" value="${esc(item.name)}" ${selected.has(item.name) ? 'checked' : ''} />
+              </label>
+            `).join('')}
+          </div>
+        </div>
+        <div class="sheet-footer">
+          <button class="btn btn-primary btn-block" onclick="applyMaintFilter()">Filtrar</button>
+        </div>
+      `, true);
+    }
+    function applyMaintFilter() {
+      state.maintFilterParts = Array.from(document.querySelectorAll('.mf-cb:checked')).map(c => c.value);
+      saveState(); closeModal(); render(); showToast(`Filtro aplicado (${state.maintFilterParts.length})`);
+    }
+
+    function openNewMaintModal() {
+      const opts = ALL_CATALOG_ITEMS.map(i => `<option value="${esc(i.name)}">${esc(i.name)}</option>`).join('');
+      openModal(`
+        <div class="row-between" style="margin-bottom:12px;"><div class="title-md">Registrar Manutenção</div><button class="close-btn" onclick="closeModal()">×</button></div>
+        <form onsubmit="submitNewMaint(event)">
+          <div class="field"><label>Peça / Item</label><select id="nm-part" class="select"><option value="Lubrificação da Corrente">Lubrificação da Corrente</option>${opts}</select></div>
+          <div class="grid-2">
+            <div class="field"><label>Tipo</label><select id="nm-type" class="select"><option>Troca</option><option>Reparo</option></select></div>
+            <div class="field"><label>Custo (R$)</label><input id="nm-cost" class="input tabular" type="number" step="0.01" min="0" value="0" /></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>Responsável</label><input id="nm-resp" class="input" value="Eu" /></div>
+            <div class="field"><label>Data</label><input id="nm-date" class="input" type="date" value="${todayISO()}" required /></div>
+          </div>
+          <div class="field"><label>Observações</label><input id="nm-notes" class="input" placeholder="Detalhes do serviço..." /></div>
+          <button class="btn btn-primary btn-block" type="submit">Salvar Registro</button>
+        </form>
+      `);
+    }
+    function submitNewMaint(e) {
+      e.preventDefault();
+      const b = getActiveBike();
+      state.maintenances.unshift({
+        id: 'm-' + Date.now(), bikeId: b.id,
+        partName: document.getElementById('nm-part').value,
+        type: document.getElementById('nm-type').value,
+        cost: Number(document.getElementById('nm-cost').value || 0),
+        responsible: document.getElementById('nm-resp').value.trim() || 'Eu',
+        date: document.getElementById('nm-date').value,
+        kmAt: b.odometerKm,
+        notes: document.getElementById('nm-notes').value.trim()
+      });
+      saveState(); closeModal(); render(); showToast('Manutenção salva!');
+    }
+
+    /* Competições & Gastos */
+    function openNewCompModal() {
+      openModal(`
+        <div class="row-between" style="margin-bottom:12px;"><div class="title-md">Nova Competição</div><button class="close-btn" onclick="closeModal()">×</button></div>
+        <form onsubmit="event.preventDefault(); state.competitions.unshift({id:'c-'+Date.now(),name:document.getElementById('nc-n').value.trim(),date:document.getElementById('nc-d').value,distanceKm:Number(document.getElementById('nc-k').value||0),category:document.getElementById('nc-c').value.trim(),status:document.getElementById('nc-s').value}); saveState(); closeModal(); render(); showToast('Prova salva!');">
+          <div class="field"><label>Nome</label><input id="nc-n" class="input" required /></div>
+          <div class="grid-2">
+            <div class="field"><label>Data</label><input id="nc-d" class="input" type="date" value="${todayISO()}" required /></div>
+            <div class="field"><label>Distância (km)</label><input id="nc-k" class="input tabular" type="number" min="1" required /></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>Categoria</label><input id="nc-c" class="input" placeholder="Ex.: Master A1" /></div>
+            <div class="field"><label>Status</label><select id="nc-s" class="select"><option>Inscrito</option><option>Concluída</option></select></div>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">Salvar</button>
+        </form>
+      `);
+    }
+    function deleteComp(id) {
+      state.competitions = state.competitions.filter(c => c.id !== id);
+      saveState(); render(); showToast('Prova removida.');
+    }
+
+    function openNewExpenseModal() {
+      openModal(`
+        <div class="row-between" style="margin-bottom:12px;"><div class="title-md">Novo Gasto</div><button class="close-btn" onclick="closeModal()">×</button></div>
+        <form onsubmit="event.preventDefault(); state.expenses.unshift({id:'e-'+Date.now(),category:document.getElementById('ne-c').value,amount:Number(document.getElementById('ne-v').value||0),description:document.getElementById('ne-d').value.trim(),date:todayISO()}); saveState(); closeModal(); render(); showToast('Gasto salvo!');">
+          <div class="grid-2">
+            <div class="field"><label>Categoria</label><select id="ne-c" class="select"><option>Inscrição</option><option>Hotel</option><option>Combustível</option><option>Pedágios</option><option>Peças</option></select></div>
+            <div class="field"><label>Valor (R$)</label><input id="ne-v" class="input tabular" type="number" step="0.01" min="0.01" required /></div>
+          </div>
+          <div class="field"><label>Descrição</label><input id="ne-d" class="input" required /></div>
+          <button class="btn btn-primary btn-block" type="submit">Salvar</button>
+        </form>
+      `);
+    }
+    function deleteExpense(id) {
+      state.expenses = state.expenses.filter(e => e.id !== id);
+      saveState(); render(); showToast('Gasto removido.');
+    }
+
+    /* Backup JSON */
+    function openBackupModal() {
+      openModal(`
+        <div class="row-between" style="margin-bottom:10px;">
+          <div><div class="eyebrow">Persistência Local</div><div class="title-md">Backup (JSON)</div></div>
+          <button class="close-btn" onclick="closeModal()">×</button>
+        </div>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">Seus dados ficam salvos no <strong>localStorage</strong> deste aparelho. Exporte um backup para restaurar em outro celular.</p>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="btn btn-primary btn-block" onclick="exportBackupJson()">Exportar Backup (.json)</button>
+          <button class="btn btn-block" onclick="document.getElementById('import-file').click()">Importar Backup (.json)</button>
+        </div>
+      `);
+    }
+    function exportBackupJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `biketelemetry-backup-${todayISO()}.json`; a.click();
+      URL.revokeObjectURL(url); showToast('Backup exportado!');
+    }
+    function handleImportJson(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (data && Array.isArray(data.bikes) && Array.isArray(data.parts)) {
+            state = data; saveState(); closeModal(); render(); showToast('Backup importado!');
+          } else showToast('Arquivo inválido.');
+        } catch (err) { showToast('Erro ao ler JSON.'); }
+      };
+      r.readAsText(file); e.target.value = '';
+    }
+
+    window.addEventListener('DOMContentLoaded', () => { render(); aoAbrir(); });
+  </script>
+<script>
+const uid=p=>p+'-'+Date.now();
+todayISO=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+const r1=v=>Math.max(0,Math.round(v*10)/10);
+const done=msg=>{saveState();render();showToast(msg)};
+const head=t=>`<div class="row-between" style="margin-bottom:12px"><div class="title-md">${t}</div><button class="close-btn" onclick="closeModal()">×</button></div>`;
+
+/* Bikes */
+const formBike=openNewBikeModal;
+function escolherTipo(t){formBike();pickNewBikeType(t);document.getElementById('nb-type-grid').parentElement.style.display='none'}
+function chooser(){const b=t=>`<button class="btn btn-block" style="margin-bottom:8px" onclick="escolherTipo('${t.id}')">${t.label}</button>`;
+ const main=['MTB','Speed/Road','Gravel'];
+ return BIKE_TYPES.filter(t=>main.includes(t.id)).map(b).join('')+`<button class="btn btn-primary btn-block" style="margin-bottom:8px" onclick="this.nextElementSibling.hidden=!this.nextElementSibling.hidden">+ Outros tipos</button><div hidden>${BIKE_TYPES.filter(t=>!main.includes(t.id)).map(b).join('')}</div>`}
+openNewBikeModal=()=>openModal(head('Escolha o tipo de bike')+chooser());
+function renameBike(){const b=getActiveBike(),n=(prompt('Novo nome da bike:',b.name)||'').trim();if(n){b.name=n;done('Bike renomeada')}}
+function delBike(){const b=getActiveBike();if(!confirm(`Excluir "${b.name}" com as peças, pedaladas e manutenções dela? Os gastos continuam na aba Gastos.`))return;
+ ['parts','rides','maintenances'].forEach(k=>state[k]=state[k].filter(x=>x.bikeId!==b.id));
+ state.bikes=state.bikes.filter(x=>x!==b);state.selectedBikeId=state.bikes[0]?.id||'';done('Bike excluída')}
+const render0=render;
+render=function(){
+ if(state.bikes.length)return render0();
+ applyTheme();
+ document.getElementById('bike-selector').innerHTML='<option>Nenhuma bike</option>';
+ document.getElementById('header-bike-type-badge').textContent='—';
+ document.querySelectorAll('.nav-btn').forEach(n=>n.classList.toggle('active',n.dataset.tab===state.activeTab));
+ const t=state.activeTab,m=document.getElementById('app-main');
+ m.innerHTML=t==='competicoes'?renderCompeticoes():t==='gastos'?renderGastos():`<div class="card"><div class="title-md" style="margin-bottom:10px">Cadastre sua primeira bike</div>${chooser()}</div>`;
+};
+function buscaPeca(el){const p=el.selectionStart;state.partSearch=el.value;render();const n=document.getElementById('busca');n.focus();n.setSelectionRange(p,p)}
+
+/* Oficina */
+function zap(){const n=String(state.shopPhone||'').replace(/\D/g,'');window.open(`https://wa.me/${n}?text=${encodeURIComponent('Olá! Quero falar sobre a manutenção da minha bike.')}`,'_blank')}
+function fone(){const n=prompt('WhatsApp da oficina, com 55 + DDD + número:',state.shopPhone);if(n!==null){state.shopPhone=n.replace(/\D/g,'');done('Número salvo')}}
+const ofi=()=>`<button class="btn btn-whatsapp btn-block" onclick="zap()">Oficina (WhatsApp)</button><button class="btn btn-sm" onclick="fone()">${state.shopPhone?'Trocar':'Cadastrar'} número da oficina</button>`;
+const garagem0=renderGaragem;
+renderGaragem=()=>{const b=getActiveBike(),rs=state.rides.filter(r=>r.bikeId===b.id).slice(0,5);
+ return garagem0()+ofi()+`<span class="eyebrow">Últimas pedaladas</span>`+(rs.map(r=>`<div class="card flat row-between"><span>${fmtDate(r.date)} • ${fmtKm(r.distanceKm)} km<br>${esc(r.title)}</span><button class="btn btn-danger btn-sm" onclick="delRide('${r.id}')">Excluir</button></div>`).join('')||'<div class="empty-state">Nenhuma pedalada.</div>')+`<div class="grid-2"><button class="btn" onclick="renameBike()">Renomear bike</button><button class="btn btn-danger" onclick="delBike()">Excluir bike</button></div>`};
+const manut0=renderManutencao;
+renderManutencao=()=>ofi()+manut0();
+
+/* Pedaladas */
+function ritmo(id){const d=state.rides.filter(r=>r.bikeId===id).map(r=>Date.parse(r.date));
+ if(d.length>1&&Math.max(...d)-Math.min(...d)>=6048e5){const t=showToast;showToast=()=>{};recalcWeeklyKmFromRides(id);showToast=t}}
+const ride0=submitRide;
+submitRide=(e,bikeId,part)=>{const ids=state.parts.filter(p=>p.bikeId===bikeId).map(p=>p.id);ride0(e,bikeId,part);state.rides[0].partIds=ids;saveState();ritmo(bikeId);render()};
+function delRide(id){const r=state.rides.find(x=>x.id===id);if(!confirm('Excluir esta pedalada e descontar os km?'))return;
+ const b=state.bikes.find(x=>x.id===r.bikeId),t=+r.id.split('-')[1];
+ b.odometerKm=r1(b.odometerKm-r.distanceKm);b.totalMinutes=r1(b.totalMinutes-r.durationMin);b.totalElevationM=r1(b.totalElevationM-r.elevationM);
+ if(t>(b.lubeResetAt||0))b.lubeKm=r1(b.lubeKm-r.distanceKm);
+ state.parts.filter(p=>(r.partIds||[]).includes(p.id)&&t>(p.resetAt||0)).forEach(p=>{p.currentKm=r1(p.currentKm-r.distanceKm);p.currentMinutes=r1(p.currentMinutes-r.durationMin);p.currentElevationM=r1(p.currentElevationM-r.elevationM)});
+ state.rides=state.rides.filter(x=>x!==r);
+ if(r.rain&&!state.rides.some(x=>x.bikeId===b.id&&x.rain&&+x.id.split('-')[1]>(b.lubeResetAt||0)))b.lubeRain=false;
+ ritmo(b.id);done('Pedalada excluída')}
+
+/* Manutenções e gasto automático */
+function gastoAuto(){const m=state.maintenances[0];if(m.cost>0){state.expenses.unshift({id:uid('e'),maintId:m.id,category:m.type==='Troca'?'Peças':'Oficina / Manutenção',description:m.partName,amount:m.cost,date:m.date});saveState();render()}}
+const swap0=submitPartSwap,rep0=submitPartRepair,new0=submitNewMaint,lube0=quickResetLube;
+submitPartSwap=(e,id)=>{const p=state.parts.find(x=>x.id===id),prev={...p};swap0(e,id);p.resetAt=Date.now();state.maintenances[0].undo={partId:id,at:p.resetAt,prev};saveState();gastoAuto()};
+submitPartRepair=(e,id)=>{rep0(e,id);gastoAuto()};
+submitNewMaint=e=>{new0(e);gastoAuto()};
+quickResetLube=id=>{const b=state.bikes.find(x=>x.id===id),lube={km:b.lubeKm,rain:b.lubeRain,prevAt:b.lubeResetAt||0,at:Date.now()};lube0(id);b.lubeResetAt=lube.at;state.maintenances[0].lube=lube;saveState()};
+function delMaint(id){if(!confirm('Excluir este registro?'))return;const m=state.maintenances.find(x=>x.id===id),u=m.undo,l=m.lube;
+ const p=u&&state.parts.find(x=>x.id===u.partId);
+ if(p&&p.resetAt===u.at){['currentKm','currentMinutes','currentElevationM'].forEach(k=>p[k]=r1((p[k]||0)+(u.prev[k]||0)));p.startDate=u.prev.startDate;p.resetAt=u.prev.resetAt||0}
+ const b=state.bikes.find(x=>x.id===m.bikeId);
+ if(l&&b.lubeResetAt===l.at){b.lubeKm=r1(b.lubeKm+l.km);b.lubeRain=b.lubeRain||l.rain;b.lubeResetAt=l.prevAt}
+ state.maintenances=state.maintenances.filter(x=>x!==m);state.expenses=state.expenses.filter(x=>x.maintId!==id);done('Registro excluído')}
+const det0=openPartDetail;
+openPartDetail=(id,qa)=>{det0(id,qa);document.querySelector('.sheet-body')?.insertAdjacentHTML('beforeend',`<button class="btn btn-danger btn-block" onclick="delPart('${id}')">Excluir peça</button>`)};
+function delPart(id){if(!confirm('Excluir esta peça? O histórico de manutenção continua.'))return;state.parts=state.parts.filter(p=>p.id!==id);closeModal();done('Peça excluída')}
+
+/* Gastos e provas */
+const custoProva=id=>state.expenses.filter(e=>e.compId===id).reduce((a,e)=>a+e.amount,0);
+const CATS=['Inscrição','Hotel','Combustível','Pedágios','Peças','Alimentação','Suplementação','Transporte','Oficina / Manutenção','Vestuário e acessórios','Filiação / Seguro','Outros'];
+openNewExpenseModal=()=>openModal(head('Novo Gasto')+`<div class="field"><label>Categoria</label><select id="ne-c" class="select">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></div>
+<div class="field"><label>Valor (R$)</label><input id="ne-v" class="input" type="number" step="0.01" min="0.01"></div>
+<div class="field"><label>Descrição</label><input id="ne-d" class="input"></div>
+<div class="field"><label>Data</label><input id="ne-t" class="input" type="date" value="${todayISO()}"></div>
+<div class="field"><label>Prova (opcional)</label><select id="ne-p" class="select"><option value="">Nenhuma</option>${state.competitions.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
+<button class="btn btn-primary btn-block" onclick="salvaGasto()">Salvar</button>`);
+function salvaGasto(){const v=id=>document.getElementById(id).value.trim();if(!(+v('ne-v')>0)||!v('ne-d')||!v('ne-t'))return showToast('Preencha valor, descrição e data');
+ state.expenses.unshift({id:uid('e'),category:v('ne-c'),amount:+v('ne-v'),description:v('ne-d'),date:v('ne-t'),compId:v('ne-p')});closeModal();done('Gasto salvo')}
+const delE=deleteExpense,delC=deleteComp;
+deleteExpense=id=>confirm('Excluir este gasto?')&&delE(id);
+deleteComp=id=>confirm('Excluir esta prova? Os gastos dela continuam.')&&delC(id);
+
+/* Avisos ao abrir */
+const exp0=exportBackupJson;
+exportBackupJson=()=>{state.lastBackup=Date.now();saveState();exp0()};
+function aoAbrir(){if(!state.firstUse){state.firstUse=Date.now();saveState()}
+ const al=state.parts.filter(p=>getPartStatus(p).alert);
+ const bk=state.bikes.length&&Date.now()-(state.lastBackup||state.firstUse)>30*864e5;
+ if(!al.length&&!bk)return;
+ openModal(head('Atenção')+al.map(p=>`<p>${esc(p.name)} (${esc(state.bikes.find(b=>b.id===p.bikeId)?.name)}): ${getPartStatus(p).pct}%</p>`).join('')+(bk?'<p style="margin:10px 0">Faz mais de um mês sem backup.</p><button class="btn btn-primary btn-block" onclick="exportBackupJson();closeModal()">Fazer backup agora</button>':''))}
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js');
+    });
+  }
+</script>
+</body>
+</html>

@@ -321,7 +321,6 @@
       align-items: center; justify-content: center;
     }
     .qa-btn.active { color: var(--cyan); }
-    .qa-btn.avisos-on .qa-box svg { color: #8B5CF6; fill: #8B5CF6; }
     .qa-btn.active .qa-box { border-color: var(--cyan); background: var(--cyan-soft); color: var(--cyan); }
 
     /* Catalog & Filter rows */
@@ -774,28 +773,20 @@
       showToast(`Ritmo semanal: ${num} km/sem`);
     }
 
-    // Menos de 2 semanas: não calcula. De 2 a 4: divide pelas semanas. Mais: últimas 4 semanas.
-    function mediaKm(bikeId) {
-      const hoje = Date.parse(todayISO());
-      const lista = state.rides.filter(r => r.bikeId === bikeId)
-        .map(r => ({ km: Number(r.distanceKm || 0), dia: Math.round((hoje - Date.parse(r.date)) / 864e5) }))
-        .filter(r => r.dia >= 0);
-      if (!lista.length) return null;
-      const dias = Math.max(...lista.map(r => r.dia)) + 1;
-      if (dias < 14) return null;
-      const janela = Math.min(dias, 28);
-      const total = lista.filter(r => r.dia < janela).reduce((a, r) => a + r.km, 0);
-      return total > 0 ? Math.max(1, Math.round(total / (janela / 7))) : null;
-    }
-
     function recalcWeeklyKmFromRides(bikeId) {
       const b = state.bikes.find(x => x.id === bikeId);
       if (!b) return;
-      const avg = mediaKm(bikeId);
-      if (avg === null) {
-        showToast('Precisa de 2 semanas de histórico e pedaladas recentes.');
+      const bikeRides = state.rides.filter(r => r.bikeId === bikeId);
+      if (!bikeRides.length) {
+        showToast('Registre pedaladas para calcular a média.');
         return;
       }
+      const totalKm = bikeRides.reduce((acc, r) => acc + Number(r.distanceKm || 0), 0);
+      const dates = bikeRides.map(r => new Date(r.date).getTime()).filter(Boolean);
+      const dias = new Set(dates).size;
+      // Soma um intervalo médio ao período, para contar também o tempo da primeira pedalada
+      const spanWeeks = dias >= 2 ? Math.max(1, (Math.max(...dates) - Math.min(...dates)) * dias / (dias - 1) / (7 * 24 * 60 * 60 * 1000)) : 1;
+      const avg = Math.max(10, Math.round(totalKm / spanWeeks));
       b.weeklyKm = avg;
       saveState();
       render();
@@ -875,11 +866,11 @@
             <button class="btn btn-primary btn-sm" onclick="openRideModal('${bike.id}')">+ Registrar<br/>Pedalada</button>
           </div>
           <div style="margin-top:10px;padding-top:9px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <span class="eyebrow">Média de km por semana</span>
+            <span class="eyebrow">Ritmo p/ previsão</span>
             <div style="display:flex;align-items:center;gap:5px;">
               <input class="input tabular" type="number" min="1" value="${weeklyKm}" style="width:68px;padding:4px 7px;font-size:11.5px;text-align:center;" onchange="updateWeeklyKm('${bike.id}', this.value)" />
               <span style="font-size:10px;color:var(--text-muted);font-weight:700;">km/sem</span>
-              <button class="btn btn-sm" style="padding:4px 8px;font-size:10px;" onclick="recalcWeeklyKmFromRides('${bike.id}')">Calcular</button>
+              <button class="btn btn-sm" style="padding:4px 8px;font-size:10px;" onclick="recalcWeeklyKmFromRides('${bike.id}')">↻ Média</button>
             </div>
           </div>
         </section>
@@ -1356,7 +1347,6 @@
               <div class="field"><label>KM atual</label><input id="ed-cur" class="input tabular" type="number" step="0.1" min="0" value="${p.currentKm}" required /></div>
             </div>
             <button class="btn btn-primary btn-block" type="submit">Salvar Limite</button>
-            <button class="btn btn-block" type="button" style="margin-top:8px;" onclick="togglePartAlert('${p.id}')">${p.mutedAlert ? '🔔 Ativar avisos' : '🔕 Silenciar avisos'}</button>
           </form>`;
       } else if (currentQA === 'trocar') {
         qaPanel = `
@@ -1443,7 +1433,6 @@
               </div>
               <div style="margin-top:6px;">
                 <span class="badge ${fc.badgeCls}">Previsão: ${fc.text} • ${weeklyKm} km/sem</span>
-                <span class="badge badge-muted">${!(p.limitKm > 0) ? 'Aviso desligado' : p.mutedAlert ? '🔕 Aviso silenciado' : '🔔 Aviso ativo'}</span>
               </div>
             </div>
           </div>
@@ -1458,8 +1447,8 @@
             </div>
           </div>
 
-          <div class="grid-5" style="grid-template-columns:repeat(4,1fr);">
-            <button class="qa-btn ${currentQA === 'lembretes' ? 'active' : ''} ${!p.mutedAlert && p.limitKm > 0 ? 'avisos-on' : ''}" onclick="openPartDetail('${p.id}', 'lembretes')">
+          <div class="grid-5">
+            <button class="qa-btn ${currentQA === 'lembretes' ? 'active' : ''}" onclick="openPartDetail('${p.id}', 'lembretes')">
               <div class="qa-box"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
               <span>Lembretes</span>
             </button>
@@ -1474,6 +1463,10 @@
             <button class="qa-btn ${currentQA === 'anotacoes' ? 'active' : ''}" onclick="openPartDetail('${p.id}', 'anotacoes')">
               <div class="qa-box"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></div>
               <span>Anotações</span>
+            </button>
+            <button class="qa-btn" onclick="mutePartAlert('${p.id}')">
+              <div class="qa-box"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64A9 9 0 0 1 20.77 15M6.16 6.16a9 9 0 1 0 12.68 12.68M2 2l20 20"/></svg></div>
+              <span>Zerar aviso</span>
             </button>
           </div>
 
@@ -1550,11 +1543,10 @@
       p.notes = document.getElementById('pt-notes').value.trim();
       saveState(); showToast('Anotações salvas!');
     }
-    function togglePartAlert(id) {
+    function mutePartAlert(id) {
       const p = state.parts.find(x => x.id === id);
-      if (!(p.limitKm > 0)) { showToast('Defina um limite de KM maior que 0.'); return; }
-      p.mutedAlert = !p.mutedAlert;
-      saveState(); render(); openPartDetail(id, 'lembretes'); showToast(p.mutedAlert ? 'Avisos silenciados.' : 'Avisos ativados!');
+      p.mutedAlert = true;
+      saveState(); render(); openPartDetail(id); showToast('Aviso silenciado!');
     }
 
     /* Filtro Avançado (Manutenção) */
@@ -1744,8 +1736,8 @@ const manut0=renderManutencao;
 renderManutencao=()=>ofi()+manut0();
 
 /* Pedaladas */
-function ritmo(id){const b=state.bikes.find(x=>x.id===id),m=mediaKm(id);
- if(m!==null){if(!b.auto){b.manual=b.weeklyKm;b.auto=true}const t=showToast;showToast=()=>{};recalcWeeklyKmFromRides(id);showToast=t}
+function ritmo(id){const b=state.bikes.find(x=>x.id===id),d=state.rides.filter(r=>r.bikeId===id).map(r=>Date.parse(r.date));
+ if(d.length>1&&Math.max(...d)-Math.min(...d)>=6048e5){if(!b.auto){b.manual=b.weeklyKm;b.auto=true}const t=showToast;showToast=()=>{};recalcWeeklyKmFromRides(id);showToast=t}
  else if(b.auto){b.weeklyKm=b.manual||getBikeTypeMeta(b.type).defaultWeeklyKm;b.auto=false;saveState()}}
 const semana0=updateWeeklyKm;
 updateWeeklyKm=(id,v)=>{state.bikes.find(x=>x.id===id).auto=false;semana0(id,v)};
@@ -1765,14 +1757,7 @@ function gastoAuto(){const m=state.maintenances[0];if(m.cost>0){state.expenses.u
 const swap0=submitPartSwap,rep0=submitPartRepair,new0=submitNewMaint,lube0=quickResetLube;
 submitPartSwap=(e,id)=>{const p=state.parts.find(x=>x.id===id),prev={...p};swap0(e,id);p.resetAt=Date.now();state.maintenances[0].undo={partId:id,at:p.resetAt,prev};saveState();gastoAuto()};
 submitPartRepair=(e,id)=>{rep0(e,id);gastoAuto()};
-submitNewMaint=e=>{new0(e);const m=state.maintenances[0];m.partName==='Lubrificação da Corrente'?zeraLube(m):zeraPeca(m);gastoAuto()};
-function zeraLube(m){const b=state.bikes.find(x=>x.id===m.bikeId);
- if(m.date>todayISO()||m.date<dataLube(b))return showToast('Registrado. O contador não mudou (data futura ou anterior à última lubrificação).');
- const at=m.date===todayISO()?Date.now():new Date(m.date+'T23:59:59').getTime(),antes={km:b.lubeKm,rain:b.lubeRain,prevAt:b.lubeResetAt||0};
- const rides=state.rides.filter(r=>r.bikeId===b.id),depois=rides.filter(r=>!r.semLube&&r.date>m.date);
- rides.filter(r=>r.date<=m.date&&+r.id.split('-')[1]>at).forEach(r=>r.semLube=true);
- b.lubeKm=r1(depois.reduce((a,r)=>a+(r.distanceKm||0),0));b.lubeRain=depois.some(r=>r.rain);b.lubeResetAt=at;
- m.lube={km:r1(antes.km-b.lubeKm),rain:antes.rain,prevAt:antes.prevAt,at};done('Lubrificação registrada e contador atualizado')}
+submitNewMaint=e=>{new0(e);zeraPeca(state.maintenances[0]);gastoAuto()};
 function zeraPeca(m){if(m.type!=='Troca'||m.partName==='Lubrificação da Corrente')return;
  const p=state.parts.find(x=>x.bikeId===m.bikeId&&x.name===m.partName);
  if(!p)return showToast('Registrado. Essa peça não está cadastrada nesta bike.');

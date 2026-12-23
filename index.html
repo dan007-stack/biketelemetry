@@ -1356,6 +1356,7 @@
               <div class="field"><label>Responsável</label><input id="sw-resp" class="input" value="Eu" /></div>
               <div class="field"><label>Custo (R$)</label><input id="sw-cost" class="input tabular" type="number" step="0.01" min="0" value="0" /></div>
             </div>
+            <div class="field"><label>Data da troca</label><input id="sw-date" class="input" type="date" value="${todayISO()}" max="${todayISO()}" required /></div>
             <div class="field"><label>Observação</label><input id="sw-note" class="input" placeholder="Ex.: Peça nova instalada" /></div>
             <button class="btn btn-primary btn-block" type="submit">Registrar Troca & Zerar</button>
           </form>`;
@@ -1758,7 +1759,7 @@ submitNewMaint=e=>{new0(e);gastoAuto()};
 quickResetLube=id=>{const b=state.bikes.find(x=>x.id===id),lube={km:b.lubeKm,rain:b.lubeRain,prevAt:b.lubeResetAt||0,at:Date.now()};lube0(id);b.lubeResetAt=lube.at;state.maintenances[0].lube=lube;saveState()};
 function delMaint(id){if(!confirm('Excluir este registro?'))return;const m=state.maintenances.find(x=>x.id===id),u=m.undo,l=m.lube;
  const p=u&&state.parts.find(x=>x.id===u.partId);
- if(p&&p.resetAt===u.at){['currentKm','currentMinutes','currentElevationM'].forEach(k=>p[k]=r1((p[k]||0)+(u.prev[k]||0)));p.startDate=u.prev.startDate;p.resetAt=u.prev.resetAt||0}
+ if(p&&u.feito&&p.resetAt===u.at)desfazTroca(p,u);else if(p&&p.resetAt===u.at){['currentKm','currentMinutes','currentElevationM'].forEach(k=>p[k]=r1((p[k]||0)+(u.prev[k]||0)));p.startDate=u.prev.startDate;p.resetAt=u.prev.resetAt||0}
  const b=state.bikes.find(x=>x.id===m.bikeId);
  if(l&&l.feito&&b.lubeResetAt===l.at)desfazLube(b,l);else if(l&&b.lubeResetAt===l.at){b.lubeKm=r1(b.lubeKm+l.km);b.lubeRain=b.lubeRain||l.rain;b.lubeResetAt=l.prevAt;
   state.rides.filter(r=>r.bikeId===b.id&&r.semLube&&+r.id.split('-')[1]>l.at&&r.date>=dataLube(b)).forEach(r=>{b.lubeKm=r1(b.lubeKm+r.distanceKm);if(r.rain)b.lubeRain=true;delete r.semLube})}
@@ -1782,6 +1783,29 @@ function desfazLube(b,l){const rs=state.rides.filter(r=>r.bikeId===b.id);
  b.lubeKm=r1(l.km-l.antes.filter(a=>!rs.some(r=>r.id===a[0])).reduce((t,a)=>t+a[1],0));
  rs.forEach(r=>{const nova=+r.id.split('-')[1]>l.feito,fora=nova?r.date<dataLube(b):l.sem.includes(r.id);
   if(fora)r.semLube=true;else{delete r.semLube;if(nova){b.lubeKm=r1(b.lubeKm+r.distanceKm);if(r.rain)b.lubeRain=true}}})}
+
+/* Troca de peça com data passada */
+const sw1=submitPartSwap;
+submitPartSwap=(e,id)=>{const d=document.getElementById('sw-date').value,p=state.parts.find(x=>x.id===id),antigo={...p},agora=Date.now();
+ sw1(e,id);
+ if(!d||d>=todayISO())return;
+ const rs=state.rides.filter(r=>r.bikeId===p.bikeId),tem=r=>(r.partIds||[]).includes(id),m=state.maintenances[0],u=m.undo;
+ u.feito=agora;u.tinha=rs.filter(tem).map(r=>r.id);
+ u.antes=rs.filter(r=>tem(r)&&+r.id.split('-')[1]>(antigo.resetAt||0)).map(r=>[r.id,r.distanceKm,r.durationMin||0,r.elevationM||0]);
+ u.at=p.resetAt=new Date(d+'T00:00:00').getTime()+agora%1000;
+ p.startDate=m.date=d;
+ let depois=0;
+ rs.forEach(r=>{r.partIds=(r.partIds||[]).filter(x=>x!==id);if(r.date<d)return;r.partIds.push(id);depois+=r.distanceKm;
+  p.currentKm=r1(p.currentKm+r.distanceKm);p.currentMinutes=r1(p.currentMinutes+(r.durationMin||0));p.currentElevationM=r1(p.currentElevationM+(r.elevationM||0))});
+ m.kmAt=r1(m.kmAt-depois);
+ state.expenses.filter(x=>x.maintId===m.id).forEach(x=>x.date=d);
+ saveState();render()};
+function desfazTroca(p,u){const rs=state.rides.filter(r=>r.bikeId===p.bikeId);
+ ['currentKm','currentMinutes','currentElevationM'].forEach((k,i)=>p[k]=r1((u.prev[k]||0)-u.antes.filter(a=>!rs.some(r=>r.id===a[0])).reduce((t,a)=>t+a[i+1],0)));
+ p.startDate=u.prev.startDate;p.resetAt=u.prev.resetAt||0;
+ rs.forEach(r=>{const nova=+r.id.split('-')[1]>u.feito,entra=nova?r.date>=(p.startDate||''):u.tinha.includes(r.id);
+  r.partIds=(r.partIds||[]).filter(x=>x!==p.id);if(!entra)return;r.partIds.push(p.id);
+  if(nova){p.currentKm=r1(p.currentKm+r.distanceKm);p.currentMinutes=r1(p.currentMinutes+(r.durationMin||0));p.currentElevationM=r1(p.currentElevationM+(r.elevationM||0))}})}
 
 /* Gastos e provas */
 const custoProva=id=>state.expenses.filter(e=>e.compId===id).reduce((a,e)=>a+e.amount,0);

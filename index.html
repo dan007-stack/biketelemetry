@@ -1736,15 +1736,18 @@ const manut0=renderManutencao;
 renderManutencao=()=>ofi()+manut0();
 
 /* Pedaladas */
-function ritmo(id){const d=state.rides.filter(r=>r.bikeId===id).map(r=>Date.parse(r.date));
- if(d.length>1&&Math.max(...d)-Math.min(...d)>=6048e5){const t=showToast;showToast=()=>{};recalcWeeklyKmFromRides(id);showToast=t}}
+function ritmo(id){const b=state.bikes.find(x=>x.id===id),d=state.rides.filter(r=>r.bikeId===id).map(r=>Date.parse(r.date));
+ if(d.length>1&&Math.max(...d)-Math.min(...d)>=6048e5){if(!b.auto){b.manual=b.weeklyKm;b.auto=true}const t=showToast;showToast=()=>{};recalcWeeklyKmFromRides(id);showToast=t}
+ else if(b.auto){b.weeklyKm=b.manual||getBikeTypeMeta(b.type).defaultWeeklyKm;b.auto=false;saveState()}}
+const semana0=updateWeeklyKm;
+updateWeeklyKm=(id,v)=>{state.bikes.find(x=>x.id===id).auto=false;semana0(id,v)};
 const ride0=submitRide;
 submitRide=(e,bikeId,part)=>{const ids=state.parts.filter(p=>p.bikeId===bikeId).map(p=>p.id);ride0(e,bikeId,part);state.rides[0].partIds=ids.filter(id=>state.rides[0].date>=(state.parts.find(p=>p.id===id).startDate||''));saveState();ritmo(bikeId);render()};
 function delRide(id){const r=state.rides.find(x=>x.id===id);if(!confirm('Excluir esta pedalada e descontar os km?'))return;
  const b=state.bikes.find(x=>x.id===r.bikeId),t=+r.id.split('-')[1];
  b.odometerKm=r1(b.odometerKm-r.distanceKm);b.totalMinutes=r1(b.totalMinutes-r.durationMin);b.totalElevationM=r1(b.totalElevationM-r.elevationM);
  if(!r.semLube&&t>(b.lubeResetAt||0))b.lubeKm=r1(b.lubeKm-r.distanceKm);
- state.parts.filter(p=>(r.partIds||[]).includes(p.id)&&t>(p.resetAt||0)).forEach(p=>{p.currentKm=r1(p.currentKm-r.distanceKm);p.currentMinutes=r1(p.currentMinutes-r.durationMin);p.currentElevationM=r1(p.currentElevationM-r.elevationM)});
+ state.parts.filter(p=>(r.partIds||[]).includes(p.id)&&(t>(p.resetAt||0)||(r.partAfter||[]).includes(p.id))).forEach(p=>{p.currentKm=r1(p.currentKm-r.distanceKm);p.currentMinutes=r1(p.currentMinutes-r.durationMin);p.currentElevationM=r1(p.currentElevationM-r.elevationM)});
  state.rides=state.rides.filter(x=>x!==r);
  if(r.rain&&!state.rides.some(x=>x.bikeId===b.id&&x.rain&&!x.semLube&&+x.id.split('-')[1]>(b.lubeResetAt||0)))b.lubeRain=false;
  ritmo(b.id);done('Pedalada excluída')}
@@ -1754,7 +1757,16 @@ function gastoAuto(){const m=state.maintenances[0];if(m.cost>0){state.expenses.u
 const swap0=submitPartSwap,rep0=submitPartRepair,new0=submitNewMaint,lube0=quickResetLube;
 submitPartSwap=(e,id)=>{const p=state.parts.find(x=>x.id===id),prev={...p};swap0(e,id);p.resetAt=Date.now();state.maintenances[0].undo={partId:id,at:p.resetAt,prev};saveState();gastoAuto()};
 submitPartRepair=(e,id)=>{rep0(e,id);gastoAuto()};
-submitNewMaint=e=>{new0(e);gastoAuto()};
+submitNewMaint=e=>{new0(e);zeraPeca(state.maintenances[0]);gastoAuto()};
+function zeraPeca(m){if(m.type!=='Troca'||m.partName==='Lubrificação da Corrente')return;
+ const p=state.parts.find(x=>x.bikeId===m.bikeId&&x.name===m.partName);
+ if(!p)return showToast('Registrado. Essa peça não está cadastrada nesta bike.');
+ if(m.date<(p.startDate||''))return showToast('Registrado. A data é anterior à peça atual, que não foi zerada.');
+ const prev={...p},at=Date.now(),campos=[['currentKm','distanceKm'],['currentMinutes','durationMin'],['currentElevationM','elevationM']];
+ const depois=state.rides.filter(r=>r.bikeId===m.bikeId&&r.date>m.date);
+ campos.forEach(([c,k])=>{const v=r1(depois.reduce((a,r)=>a+(r[k]||0),0));p[c]=v;prev[c]=(prev[c]||0)-v});
+ depois.forEach(r=>r.partAfter=[...(r.partAfter||[]),p.id]);
+ p.startDate=m.date;p.resetAt=at;p.mutedAlert=false;m.undo={partId:p.id,at,prev};done('Troca registrada e peça zerada')}
 quickResetLube=id=>{const b=state.bikes.find(x=>x.id===id),lube={km:b.lubeKm,rain:b.lubeRain,prevAt:b.lubeResetAt||0,at:Date.now()};lube0(id);b.lubeResetAt=lube.at;state.maintenances[0].lube=lube;saveState()};
 function delMaint(id){if(!confirm('Excluir este registro?'))return;const m=state.maintenances.find(x=>x.id===id),u=m.undo,l=m.lube;
  const p=u&&state.parts.find(x=>x.id===u.partId);
